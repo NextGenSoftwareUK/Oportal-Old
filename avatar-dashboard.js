@@ -454,3 +454,6 @@ function formatAddress(address, chars = 6) {
     if (address.length <= chars * 2) return address;
     return `${address.substring(0, chars)}...${address.substring(address.length - chars)}`;
 }
+
+// Make function globally available
+window.loadAvatarDashboard = loadAvatarDashboard;

@@ -1160,6 +1160,7 @@ function formatDate(dateString) {
 }
 
 // Make functions globally available
+window.loadBridge = loadBridge;
 window.handleFromAmountChange = handleFromAmountChange;
 window.swapTokens = swapTokens;
 window.openTokenModal = openTokenModal;
