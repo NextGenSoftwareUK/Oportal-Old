@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OASIS Portal - Dashboard</title>
     <meta name="description" content="Your OASIS dashboard - Manage wallets, NFTs, contracts, data, and more.">
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="shortcut icon" href="favicon.png">
     <link rel="stylesheet" href="styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,6 +41,17 @@
             align-items: center;
             gap: 1rem;
             font-size: 0.875rem;
+        }
+        
+        .portal-nav-logo {
+            height: 32px;
+            width: auto;
+            margin-right: 0.5rem;
+            transition: opacity 0.2s;
+        }
+        
+        .portal-nav-logo:hover {
+            opacity: 0.8;
         }
 
         .portal-nav-right {
@@ -6576,31 +6593,25 @@
         .avatar-auth-logo-outer {
             height: 4rem;
             width: 4rem;
-            border-radius: 50%;
-            border: 1px solid rgba(196, 181, 253, 0.4);
-            background: linear-gradient(to bottom right, rgba(126, 34, 206, 1), rgba(79, 70, 229, 1), rgba(0, 0, 0, 1));
+            border-radius: 0.5rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            animation: spin 4s linear infinite;
-        }
-
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+            background: transparent;
         }
 
         .avatar-auth-logo-inner {
-            height: 2.5rem;
-            width: 2.5rem;
-            border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            height: 100%;
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.125rem;
-            font-weight: 600;
-            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .avatar-auth-logo-inner img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
         }
 
         .avatar-auth-label {
@@ -6838,7 +6849,10 @@
     <nav class="portal-nav">
         <div class="portal-nav-content">
             <div class="portal-nav-left">
-                <a href="../oasisweb4 site/new-v2/index.html" style="color: var(--text-primary); text-decoration: none; font-weight: 500;">OASIS</a>
+                <a href="../oasisweb4 site/new-v2/index.html" style="display: flex; align-items: center; text-decoration: none;">
+                    <img src="oasis-logo.png" alt="OASIS" class="portal-nav-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                    <span style="color: var(--text-primary); font-weight: 500; display: none;">OASIS</span>
+                </a>
                 <span style="color: var(--text-tertiary);">/</span>
                 <span style="color: var(--text-secondary);">Portal</span>
             </div>
@@ -7228,7 +7242,9 @@
             <div class="avatar-auth-header">
                 <div class="avatar-auth-logo">
                     <div class="avatar-auth-logo-outer">
-                        <div class="avatar-auth-logo-inner">O</div>
+                        <div class="avatar-auth-logo-inner">
+                            <img src="oasis-logo.png" alt="OASIS" onerror="this.style.display='none'; this.parentElement.innerHTML='O';">
+                        </div>
                     </div>
                 </div>
                 <p class="avatar-auth-label">Avatar Access</p>
@@ -7335,7 +7351,245 @@
     </div>
 
     <!-- Removed missing file: api/auth.js -->
-    <script src="api/oasisApi.js"></script>
+    <script>
+        // Determine API base URL
+        const getAPIBaseURL = () => {
+            const hostname = window.location.hostname;
+            if (hostname === 'localhost' || hostname === '127.0.0.1') {
+                return 'https://localhost:5004';
+            }
+            return 'http://api.oasisweb4.com';
+        };
+        
+        // Create fallback authAPI - always create it first, then replace if oasisAPI loads
+        const createFallbackAuthAPI = () => {
+            const baseURL = getAPIBaseURL();
+            return {
+                baseURL: baseURL,
+                async login(username, password) {
+                    try {
+                        const response = await fetch(`${baseURL}/api/avatar/authenticate`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify({ username, password })
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+                            throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        
+                        // API response structure: data.result.result contains the avatar data and jwtToken
+                        const result = data.result?.result || data.result || data;
+                        
+                        // Extract JWT token - it's directly in result
+                        const token = result.jwtToken || data.result?.jwtToken || data.jwtToken || data.token;
+
+                        if (!token) {
+                            throw new Error(data.result?.message || data.message || 'No token received');
+                        }
+
+                        // The avatar data IS the result object itself (not in a separate avatar field)
+                        const normalizedAvatar = {
+                            ...result,
+                            id: result.avatarId || result.id,
+                            avatarId: result.avatarId || result.id,
+                            username: result.username,
+                            email: result.email,
+                            firstName: result.firstName,
+                            lastName: result.lastName,
+                            fullName: result.fullName || `${result.firstName || ''} ${result.lastName || ''}`.trim()
+                        };
+
+                        const authData = {
+                            avatar: normalizedAvatar,
+                            token: token,
+                            refreshToken: result.refreshToken || data.refreshToken || null,
+                            timestamp: Date.now()
+                        };
+
+                        localStorage.setItem('oasis_auth', JSON.stringify(authData));
+
+                        return {
+                            avatar: normalizedAvatar,
+                            jwtToken: token,
+                            token: token,
+                            refreshToken: authData.refreshToken
+                        };
+                    } catch (error) {
+                        console.error('Avatar login failed:', error);
+                        throw error instanceof Error ? error : new Error('Unable to authenticate avatar');
+                    }
+                },
+                async register(registrationData) {
+                    try {
+                        const payload = {
+                            username: registrationData.username,
+                            email: registrationData.email,
+                            password: registrationData.password,
+                            confirmPassword: registrationData.confirmPassword || registrationData.password,
+                            firstName: registrationData.firstName || 'User',
+                            lastName: registrationData.lastName || 'User',
+                            title: registrationData.title || 'Mr',
+                            avatarType: registrationData.avatarType || 'User',
+                            acceptTerms: registrationData.acceptTerms !== undefined ? registrationData.acceptTerms : true,
+                            privacyMode: registrationData.privacyMode || false
+                        };
+
+                        const response = await fetch(`${baseURL}/api/avatar/register`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+                            throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        
+                        // API response structure: data.result.result contains the avatar data and jwtToken
+                        const result = data.result?.result || data.result || data;
+                        
+                        // Extract JWT token - it's directly in result
+                        const token = result.jwtToken || data.result?.jwtToken || data.jwtToken || data.token;
+
+                        if (!token) {
+                            throw new Error(data.result?.message || data.message || 'No token received');
+                        }
+
+                        // The avatar data IS the result object itself (not in a separate avatar field)
+                        const normalizedAvatar = {
+                            ...result,
+                            id: result.avatarId || result.id,
+                            avatarId: result.avatarId || result.id,
+                            username: result.username,
+                            email: result.email,
+                            firstName: result.firstName,
+                            lastName: result.lastName,
+                            fullName: result.fullName || `${result.firstName || ''} ${result.lastName || ''}`.trim()
+                        };
+
+                        const authData = {
+                            avatar: normalizedAvatar,
+                            token: token,
+                            refreshToken: result.refreshToken || data.refreshToken || null,
+                            timestamp: Date.now()
+                        };
+
+                        localStorage.setItem('oasis_auth', JSON.stringify(authData));
+
+                        return {
+                            avatar: normalizedAvatar,
+                            jwtToken: token,
+                            token: token,
+                            refreshToken: authData.refreshToken
+                        };
+                    } catch (error) {
+                        console.error('Avatar registration failed:', error);
+                        throw error instanceof Error ? error : new Error('Unable to register avatar');
+                    }
+                }
+            };
+        };
+        
+        // Always create authAPI immediately using fallback
+        // This ensures it's available even if the external script fails to load
+        let authAPI = createFallbackAuthAPI();
+        
+        // Make authAPI globally available immediately
+        window.authAPI = authAPI;
+        
+        // Also create a global reference for backward compatibility
+        if (typeof authAPI !== 'undefined') {
+            // Make it available in global scope as well
+            try {
+                // This ensures it's available in all scopes
+                if (typeof window !== 'undefined') {
+                    window.authAPI = authAPI;
+                }
+            } catch (e) {
+                console.warn('Could not set window.authAPI:', e);
+            }
+        }
+        
+        // Try to load oasisAPI and replace authAPI if it loads successfully
+        // Use a script tag with onload to detect when it's ready
+        const script = document.createElement('script');
+        script.src = 'api/oasisApi.js';
+        script.onload = function() {
+            if (typeof oasisAPI !== 'undefined') {
+                console.log('oasisAPI loaded successfully, using it instead of fallback');
+                authAPI = oasisAPI;
+                window.authAPI = authAPI;
+            }
+        };
+        script.onerror = function() {
+            console.warn('Failed to load api/oasisApi.js, using fallback authAPI');
+        };
+        document.head.appendChild(script);
+        
+        // Create authStore for centralized authentication management
+        const authStore = {
+            getAuth() {
+                try {
+                    const authData = localStorage.getItem('oasis_auth');
+                    return authData ? JSON.parse(authData) : null;
+                } catch (error) {
+                    console.error('Error getting auth:', error);
+                    return null;
+                }
+            },
+            
+            setAuth(authData) {
+                try {
+                    localStorage.setItem('oasis_auth', JSON.stringify(authData));
+                } catch (error) {
+                    console.error('Error setting auth:', error);
+                }
+            },
+            
+            clearAuth() {
+                try {
+                    localStorage.removeItem('oasis_auth');
+                } catch (error) {
+                    console.error('Error clearing auth:', error);
+                }
+            },
+            
+            isAuthenticated() {
+                const auth = this.getAuth();
+                return !!(auth && auth.token && auth.avatar);
+            },
+            
+            getAvatar() {
+                const auth = this.getAuth();
+                return auth ? auth.avatar : null;
+            },
+            
+            getToken() {
+                const auth = this.getAuth();
+                return auth ? auth.token : null;
+            },
+            
+            getAuthHeader() {
+                const token = this.getToken();
+                return token ? `Bearer ${token}` : null;
+            }
+        };
+        
+        // Make authStore globally available
+        window.authStore = authStore;
+    </script>
     <script>
         // Avatar Authentication Screen Functions (from zypherpunk-wallet-ui)
         let currentAvatarAuthMode = 'login';
@@ -7462,7 +7716,11 @@
                     if (!username) {
                         throw new Error('Enter your username/email and password.');
                     }
-                    authResult = await authAPI.login(username, password);
+                    // Use window.authAPI to ensure it's available across script scopes
+                    if (!window.authAPI) {
+                        throw new Error('Authentication API not available. Please refresh the page.');
+                    }
+                    authResult = await window.authAPI.login(username, password);
                 } else {
                     // Register
                     let finalUsername = username;
@@ -7486,7 +7744,11 @@
                         }
                     }
                     
-                    authResult = await authAPI.register({
+                    // Use window.authAPI to ensure it's available across script scopes
+                    if (!window.authAPI) {
+                        throw new Error('Authentication API not available. Please refresh the page.');
+                    }
+                    authResult = await window.authAPI.register({
                         username: finalUsername,
                         email: email,
                         password: password,
@@ -7512,7 +7774,7 @@
                 // Store auth data using centralized store
                 authStore.setAuth({
                     avatar: authResult.avatar,
-                    token: authResult.token,
+                    token: authResult.jwtToken || authResult.token,
                     refreshToken: authResult.refreshToken
                 });
                 

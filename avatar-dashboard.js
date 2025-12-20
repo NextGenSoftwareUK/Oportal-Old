@@ -407,8 +407,24 @@ function renderRewardsGrid(rewards) {
  * Load and render avatar dashboard
  */
 function loadAvatarDashboard() {
+    const dashboardContainer = document.getElementById('avatar-dashboard-content');
+    if (!dashboardContainer) {
+        console.error('Avatar dashboard container not found');
+        return;
+    }
+
     const authData = localStorage.getItem('oasis_auth');
     if (!authData) {
+        // Show login prompt if not authenticated
+        dashboardContainer.innerHTML = `
+            <div class="portal-section">
+                <div style="text-align: center; padding: 3rem;">
+                    <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Avatar Dashboard</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Please sign in to view your avatar dashboard.</p>
+                    <button class="btn-login" onclick="openLoginModal()">Sign In</button>
+                </div>
+            </div>
+        `;
         return;
     }
 
@@ -417,30 +433,45 @@ function loadAvatarDashboard() {
         const avatar = auth.avatar;
         
         if (!avatar) {
+            dashboardContainer.innerHTML = `
+                <div class="portal-section">
+                    <div style="text-align: center; padding: 3rem;">
+                        <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Avatar Dashboard</h3>
+                        <p style="color: var(--text-secondary);">Avatar data not found. Please sign in again.</p>
+                    </div>
+                </div>
+            `;
             return;
         }
 
         const insights = buildAvatarInsights(avatar);
         
         // Render dashboard components
-        const dashboardContainer = document.getElementById('avatar-dashboard-content');
-        if (dashboardContainer) {
-            dashboardContainer.innerHTML = `
-                ${renderAvatarDashboardHero(avatar, insights.greeting)}
-                ${renderStatsGrid(insights.stats)}
-                <div class="avatar-dashboard-grid">
-                    <div class="avatar-dashboard-main">
-                        ${renderActivityFeed(insights.activities)}
-                    </div>
-                    <div class="avatar-dashboard-sidebar">
-                        ${renderMissionsPanel(insights.missions)}
-                    </div>
+        dashboardContainer.innerHTML = `
+            ${renderAvatarDashboardHero(avatar, insights.greeting)}
+            ${renderStatsGrid(insights.stats)}
+            <div class="avatar-dashboard-grid">
+                <div class="avatar-dashboard-main">
+                    ${renderActivityFeed(insights.activities)}
                 </div>
-                ${renderRewardsGrid(insights.rewards)}
-            `;
-        }
+                <div class="avatar-dashboard-sidebar">
+                    ${renderMissionsPanel(insights.missions)}
+                </div>
+            </div>
+            ${renderRewardsGrid(insights.rewards)}
+        `;
     } catch (error) {
         console.error('Error loading avatar dashboard:', error);
+        if (dashboardContainer) {
+            dashboardContainer.innerHTML = `
+                <div class="portal-section">
+                    <div style="text-align: center; padding: 3rem;">
+                        <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Error</h3>
+                        <p style="color: var(--text-secondary);">Failed to load avatar dashboard. Please try refreshing the page.</p>
+                    </div>
+                </div>
+            `;
+        }
     }
 }
 
