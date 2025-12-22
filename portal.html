@@ -7355,27 +7355,81 @@
         // Determine API base URL
         const getAPIBaseURL = () => {
             const hostname = window.location.hostname;
+            const protocol = window.location.protocol; // Get current protocol (http: or https:)
+            
             if (hostname === 'localhost' || hostname === '127.0.0.1') {
                 return 'https://localhost:5004';
+            }
+            
+            // Use HTTPS if the page is served over HTTPS, otherwise HTTP
+            // This prevents mixed content errors
+            if (protocol === 'https:') {
+                return 'https://api.oasisweb4.com';
             }
             return 'http://api.oasisweb4.com';
         };
         
         // Create fallback authAPI - always create it first, then replace if oasisAPI loads
         const createFallbackAuthAPI = () => {
-            const baseURL = getAPIBaseURL();
+            // Don't capture baseURL - call getAPIBaseURL() dynamically to always get current protocol
             return {
-                baseURL: baseURL,
+                get baseURL() {
+                    return getAPIBaseURL();
+                },
                 async login(username, password) {
                     try {
-                        const response = await fetch(`${baseURL}/api/avatar/authenticate`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                            },
-                            body: JSON.stringify({ username, password })
+                        // Force HTTPS if page is HTTPS to prevent mixed content errors
+                        // Check protocol directly - don't rely on any functions
+                        const currentProtocol = window.location.protocol;
+                        const isHTTPS = currentProtocol === 'https:' || window.location.href.startsWith('https://');
+                        
+                        // ALWAYS use HTTPS if page is HTTPS - no exceptions
+                        const apiBaseURL = isHTTPS 
+                            ? 'https://api.oasisweb4.com'
+                            : 'http://api.oasisweb4.com';
+                        
+                        console.log('🔐 Login attempt:', {
+                            apiBaseURL: apiBaseURL,
+                            pageProtocol: currentProtocol,
+                            pageURL: window.location.href,
+                            isHTTPS: isHTTPS,
+                            hostname: window.location.hostname
                         });
+                        
+                        // Double-check: if page is HTTPS but API is HTTP, throw error immediately
+                        if (isHTTPS && apiBaseURL.startsWith('http://')) {
+                            const error = 'CRITICAL: Page is HTTPS but API URL is HTTP! This should never happen.';
+                            console.error(error);
+                            throw new Error(error);
+                        }
+                        
+                        // Final safety check - ensure we NEVER use HTTP from HTTPS page
+                        const finalAPIURL = `${apiBaseURL}/api/avatar/authenticate`;
+                        if (window.location.protocol === 'https:' && finalAPIURL.startsWith('http://')) {
+                            console.error('🚨 BLOCKED: Attempted to use HTTP API from HTTPS page!');
+                            throw new Error('Security: Cannot use HTTP API from HTTPS page. API must support HTTPS.');
+                        }
+                        
+                        console.log('🌐 Making authenticated request to:', finalAPIURL);
+                        
+                        let response;
+                        try {
+                            response = await fetch(finalAPIURL, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                },
+                                body: JSON.stringify({ username, password })
+                            });
+                        } catch (fetchError) {
+                            console.error('Fetch error:', fetchError);
+                            // If HTTPS fails, provide helpful error message
+                            if (apiBaseURL.startsWith('https://')) {
+                                throw new Error(`Failed to connect to HTTPS API. This might be a CORS or SSL certificate issue. Error: ${fetchError.message}`);
+                            }
+                            throw fetchError;
+                        }
 
                         if (!response.ok) {
                             const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
@@ -7441,7 +7495,32 @@
                             privacyMode: registrationData.privacyMode || false
                         };
 
-                        const response = await fetch(`${baseURL}/api/avatar/register`, {
+                        // Force HTTPS if page is HTTPS to prevent mixed content errors
+                        // Check protocol directly - don't rely on any functions
+                        const currentProtocol = window.location.protocol;
+                        const isHTTPS = currentProtocol === 'https:' || window.location.href.startsWith('https://');
+                        
+                        // ALWAYS use HTTPS if page is HTTPS - no exceptions
+                        const apiBaseURL = isHTTPS 
+                            ? 'https://api.oasisweb4.com'
+                            : 'http://api.oasisweb4.com';
+                        
+                        console.log('🔐 Register attempt:', {
+                            apiBaseURL: apiBaseURL,
+                            pageProtocol: currentProtocol,
+                            pageURL: window.location.href,
+                            isHTTPS: isHTTPS,
+                            hostname: window.location.hostname
+                        });
+                        
+                        // Double-check: if page is HTTPS but API is HTTP, throw error immediately
+                        if (isHTTPS && apiBaseURL.startsWith('http://')) {
+                            const error = 'CRITICAL: Page is HTTPS but API URL is HTTP! This should never happen.';
+                            console.error(error);
+                            throw new Error(error);
+                        }
+                        
+                        const response = await fetch(`${apiBaseURL}/api/avatar/register`, {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -7508,6 +7587,13 @@
         
         // Make authAPI globally available immediately
         window.authAPI = authAPI;
+        
+        // Add version marker to help debug deployment issues
+        console.log('✅ Fallback authAPI created', {
+            version: '2025-12-20-v2',
+            hasHTTPS: window.location.protocol === 'https:',
+            apiBaseURL: authAPI.baseURL || 'N/A'
+        });
         
         // Also create a global reference for backward compatibility
         if (typeof authAPI !== 'undefined') {
@@ -7785,6 +7871,11 @@
                 }
                 if (typeof updateAuthButton === 'function') {
                     updateAuthButton();
+                }
+                
+                // Reload portal data with authenticated user
+                if (typeof loadPortalData === 'function') {
+                    loadPortalData();
                 }
                 
                 // Dispatch custom event for other modules to listen to
