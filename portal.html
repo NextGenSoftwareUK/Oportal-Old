@@ -7426,7 +7426,9 @@
                             console.error('Fetch error:', fetchError);
                             // If HTTPS fails, provide helpful error message
                             if (apiBaseURL.startsWith('https://')) {
-                                throw new Error(`Failed to connect to HTTPS API. This might be a CORS or SSL certificate issue. Error: ${fetchError.message}`);
+                                const errorMsg = `Cannot connect to HTTPS API at ${apiBaseURL}. The API server may not have HTTPS configured yet. Please configure SSL/TLS for api.oasisweb4.com on port 443. Error: ${fetchError.message}`;
+                                console.error('🔴 HTTPS API Connection Failed:', errorMsg);
+                                throw new Error(errorMsg);
                             }
                             throw fetchError;
                         }
