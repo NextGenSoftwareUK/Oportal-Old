@@ -876,6 +876,260 @@
             color: var(--text-secondary);
         }
 
+        /* Avatar Profile Card Styles */
+        .avatar-profile-card {
+            border-radius: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: linear-gradient(to bottom right, rgba(17, 17, 17, 0.7), rgba(0, 0, 0, 0.7));
+            padding: 2rem;
+        }
+
+        .avatar-profile-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .avatar-profile-image {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid rgba(196, 181, 253, 0.3);
+            flex-shrink: 0;
+        }
+
+        .avatar-profile-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-profile-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.5), rgba(147, 51, 234, 0.5));
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .avatar-profile-info {
+            flex: 1;
+        }
+
+        .avatar-profile-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .avatar-profile-username {
+            font-size: 1rem;
+            color: rgba(196, 181, 253, 1);
+            margin-bottom: 0.25rem;
+        }
+
+        .avatar-profile-email {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .avatar-profile-details {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .avatar-detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .avatar-detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .avatar-detail-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .avatar-detail-value {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .avatar-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .avatar-stats-card {
+            border-radius: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: linear-gradient(to bottom right, rgba(17, 17, 17, 0.7), rgba(0, 0, 0, 0.7));
+            padding: 2rem;
+        }
+
+        .avatar-stats-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+        }
+
+        .avatar-stat-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            margin-bottom: 0.75rem;
+        }
+
+        .avatar-stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .avatar-stat-icon {
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+
+        .avatar-stat-content {
+            flex: 1;
+        }
+
+        .avatar-stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-tertiary);
+            margin-bottom: 0.25rem;
+        }
+
+        .avatar-stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .avatar-dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .avatar-additional-stats {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .avatar-additional-stats h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+
+        /* Avatar Edit Form Styles */
+        .avatar-edit-form {
+            max-width: 600px;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: rgba(196, 181, 253, 0.5);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .form-control::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .error-message {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            margin-bottom: 1rem;
+        }
+
+        .success-message {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+            margin-bottom: 1rem;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: rgba(196, 181, 253, 1);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
         .avatar-activity-description {
             font-size: 0.875rem;
             color: var(--text-secondary);
@@ -6898,6 +7152,7 @@
             <button class="portal-tab" data-tab="avatar" onclick="switchTab('avatar')">Avatar</button>
             <button class="portal-tab" data-tab="wallets" onclick="switchTab('wallets')">Wallets</button>
             <button class="portal-tab" data-tab="nfts" onclick="switchTab('nfts')">NFTs</button>
+            <button class="portal-tab" data-tab="star" onclick="switchTab('star')">STAR</button>
             <button class="portal-tab" data-tab="contracts" onclick="switchTab('contracts')">Smart Contracts</button>
             <button class="portal-tab" data-tab="data" onclick="switchTab('data')">Data</button>
             <button class="portal-tab" data-tab="bridges" onclick="switchTab('bridges')">Bridges</button>
@@ -7052,15 +7307,21 @@
 
         <!-- Other Tabs (initially hidden) -->
         <div id="tab-wallets" class="portal-tab-content" style="display: none;">
-            <div class="portal-section">
-                <h2 class="portal-section-title">Multi-Chain Wallets</h2>
-                <p class="portal-section-subtitle">Manage your wallets across all supported blockchains</p>
+            <div id="wallet-content">
+                <!-- Content will be loaded by wallet.js -->
             </div>
         </div>
 
         <div id="tab-nfts" class="portal-tab-content" style="display: none;">
             <div id="nft-mint-studio-content">
                 <!-- Content will be loaded by nft-mint-studio.js -->
+            </div>
+        </div>
+
+        <!-- STAR Tab -->
+        <div id="tab-star" class="portal-tab-content" style="display: none;">
+            <div id="star-dashboard-content">
+                <!-- Content will be loaded by star-dashboard.js -->
             </div>
         </div>
 
@@ -7426,9 +7687,7 @@
                             console.error('Fetch error:', fetchError);
                             // If HTTPS fails, provide helpful error message
                             if (apiBaseURL.startsWith('https://')) {
-                                const errorMsg = `Cannot connect to HTTPS API at ${apiBaseURL}. The API server may not have HTTPS configured yet. Please configure SSL/TLS for api.oasisweb4.com on port 443. Error: ${fetchError.message}`;
-                                console.error('🔴 HTTPS API Connection Failed:', errorMsg);
-                                throw new Error(errorMsg);
+                                throw new Error(`Failed to connect to HTTPS API. This might be a CORS or SSL certificate issue. Error: ${fetchError.message}`);
                             }
                             throw fetchError;
                         }
@@ -7950,7 +8209,19 @@
     <script src="bridge.js"></script>
     <script src="developer-tools.js"></script>
     <script src="oracle.js"></script>
+    <script src="ai-nft-assistant.js"></script>
     <script src="nft-mint-studio.js"></script>
+    <script src="star-api-config.js"></script>
+    <script src="api/starApiClient.js"></script>
+    <script src="star-dashboard.js"></script>
+    <script src="quest-interface.js"></script>
+    <script src="quest-builder.js"></script>
+    <script src="mission-interface.js"></script>
+    <script src="geonft-interface.js"></script>
+    <script src="wallet.js"></script>
+    <!-- Leaflet.js for GeoNFT Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         // Portal-specific JavaScript
         
@@ -8025,7 +8296,25 @@
             
             // Check if tab is accessible (with error handling)
             try {
-                const avatarId = oasisAPI?.getAvatarId();
+                // Try to get avatar ID from various sources
+                let avatarId = null;
+                if (typeof getAvatarId === 'function') {
+                    avatarId = getAvatarId();
+                } else if (typeof window.oasisAPI !== 'undefined' && window.oasisAPI?.getAvatarId) {
+                    avatarId = window.oasisAPI.getAvatarId();
+                } else {
+                    // Fallback to localStorage
+                    try {
+                        const authData = localStorage.getItem('oasis_auth');
+                        if (authData) {
+                            const auth = JSON.parse(authData);
+                            avatarId = auth.avatarId || auth.avatar?.id || auth.avatar?.avatarId;
+                        }
+                    } catch (e) {
+                        // Ignore localStorage errors
+                    }
+                }
+                
                 if (avatarId && typeof isTabAccessible === 'function') {
                     const accessible = await isTabAccessible(avatarId, tabName);
                     if (!accessible) {
@@ -8200,6 +8489,46 @@
             // Load oracle if switching to oracle tab
             if (tabName === 'oracle' && typeof loadOracle === 'function') {
                 loadOracle();
+            }
+
+            // Load STAR dashboard if switching to star tab
+            if (tabName === 'star') {
+                if (typeof initSTARDashboard === 'function') {
+                    initSTARDashboard();
+                } else {
+                    console.error('initSTARDashboard function not found. star-dashboard.js may not be loaded.');
+                    const container = document.getElementById('star-dashboard-content');
+                    if (container) {
+                        container.innerHTML = `
+                            <div class="portal-section">
+                                <div style="text-align: center; padding: 3rem;">
+                                    <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">STAR Dashboard</h3>
+                                    <p style="color: var(--text-secondary);">Error: STAR dashboard script not loaded. Please refresh the page.</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            }
+            
+            // Load Wallet module if switching to wallets tab
+            if (tabName === 'wallets') {
+                if (typeof initWalletModule === 'function') {
+                    initWalletModule();
+                } else {
+                    console.error('initWalletModule function not found. wallet.js may not be loaded.');
+                    const container = document.getElementById('wallet-content');
+                    if (container) {
+                        container.innerHTML = `
+                            <div class="portal-section">
+                                <div style="text-align: center; padding: 3rem;">
+                                    <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Multi-Chain Wallets</h3>
+                                    <p style="color: var(--text-secondary);">Error: Wallet module script not loaded. Please refresh the page.</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
             }
         }
         
@@ -8547,11 +8876,26 @@
         }
 
         // Update auth button after login/register
-        if (typeof updateUserUI === 'function') {
+        // Create updateUserUI function if it doesn't exist
+        if (typeof updateUserUI === 'undefined') {
+            window.updateUserUI = function(avatar) {
+                // Update auth button if function exists
+                if (typeof updateAuthButton === 'function') {
+                    updateAuthButton();
+                }
+                // Reload portal data if on portal page
+                if (typeof loadPortalData === 'function') {
+                    loadPortalData();
+                }
+            };
+        } else {
+            // Wrap existing updateUserUI if it exists
             const originalUpdateUserUI = updateUserUI;
             window.updateUserUI = function(avatar) {
                 originalUpdateUserUI(avatar);
-                updateAuthButton();
+                if (typeof updateAuthButton === 'function') {
+                    updateAuthButton();
+                }
                 // Reload portal data if on portal page
                 if (typeof loadPortalData === 'function') {
                     loadPortalData();
@@ -8565,7 +8909,7 @@
             // Check for existing auth and update UI
             if (typeof authStore !== 'undefined' && authStore.isAuthenticated()) {
                 const avatar = authStore.getAvatar();
-                if (avatar) {
+                if (avatar && typeof updateUserUI === 'function') {
                     updateUserUI(avatar);
                     // Also trigger loadPortalData to update all portal information
                     if (typeof loadPortalData === 'function') {

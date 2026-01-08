@@ -1,490 +1,575 @@
-// Avatar Dashboard JavaScript
-// Adapted from oasis-wallet-ui avatar dashboard
+// Avatar Dashboard Module
+// Full implementation for Avatar tab functionality
 
-/**
- * Build avatar insights data structure
- */
-function buildAvatarInsights(avatar) {
-    const name = formatAvatarName(avatar);
-    
-    const stats = [
-        {
-            id: 'karma',
-            label: 'Karma Score',
-            value: avatar?.karma || 1280,
-            sublabel: 'Across all integrations',
-            trend: {
-                direction: 'up',
-                value: '+12 this week'
-            }
-        },
-        {
-            id: 'rides',
-            label: 'TimoRides Trips',
-            value: '248',
-            sublabel: 'Safe driver streak: 12',
-            trend: {
-                direction: 'up',
-                value: '+4 today'
-            }
-        },
-        {
-            id: 'messages',
-            label: 'Community Impact',
-            value: '3,420',
-            sublabel: 'Telegram contributions',
-            trend: {
-                direction: 'up',
-                value: '+320 this week'
-            }
-        },
-        {
-            id: 'rewards',
-            label: 'Rewards Earned',
-            value: '18',
-            sublabel: 'NFTs + perks',
-            trend: {
-                direction: 'flat',
-                value: '3 pending'
-            }
-        }
-    ];
+// State management
+const avatarDashboardState = {
+    avatar: null,
+    avatarDetail: null,
+    isLoading: false,
+    isEditing: false,
+    error: null,
+    baseUrl: null
+};
 
-    const activities = [
-        {
-            id: 'act-1',
-            source: 'TimoRides',
-            title: 'Driver Genesis NFT unlocked',
-            description: 'Completed 200 safe rides on Lagos corridor',
-            timestamp: '2h ago',
-            valueChange: '+1 NFT',
-            providerType: 'SolanaOASIS'
-        },
-        {
-            id: 'act-2',
-            source: 'Telegram',
-            title: 'Moderator kudos',
-            description: 'Hosted Oasis Africa AMA with 1.2K attendees',
-            timestamp: '8h ago',
-            valueChange: '+45 karma',
-            providerType: 'EthereumOASIS'
-        },
-        {
-            id: 'act-3',
-            source: 'Wallet',
-            title: 'Bridge swap complete',
-            description: 'Swapped 120 qUSDC → SOL via Universal Asset Bridge',
-            timestamp: '1d ago',
-            valueChange: '+0.4 SOL',
-            providerType: 'PolygonOASIS'
-        },
-        {
-            id: 'act-4',
-            source: 'TimoRides',
-            title: 'Peak-hour streak',
-            description: '5-star rides during surge window',
-            timestamp: '2d ago',
-            valueChange: '+18 karma',
-            providerType: 'SolanaOASIS'
-        }
-    ];
-
-    const rewards = [
-        {
-            id: 'reward-1',
-            title: 'Driver Genesis Badge',
-            source: 'TimoRides',
-            description: 'Commemorative NFT for early Lagos pilots',
-            status: 'claimed',
-            imageUrl: 'https://assets.coingecko.com/coins/images/325/large/Tether-logo.png',
-            chain: 'SolanaOASIS'
-        },
-        {
-            id: 'reward-2',
-            title: 'Community Catalyst',
-            source: 'Telegram',
-            description: 'Special role for moderating 3+ AMAs',
-            status: 'available',
-            imageUrl: 'https://assets.coingecko.com/coins/images/6319/large/USDC.png',
-            chain: 'EthereumOASIS'
-        },
-        {
-            id: 'reward-3',
-            title: 'Bridge Pioneer Pack',
-            source: 'Universal Asset Bridge',
-            description: 'Fee rebate for cross-chain swaps',
-            status: 'locked',
-            imageUrl: 'https://assets.coingecko.com/coins/images/12504/large/solana.png',
-            chain: 'PolygonOASIS'
-        }
-    ];
-
-    const missions = [
-        {
-            id: 'mission-1',
-            title: 'Safe Driver Sprint',
-            description: 'Complete 15 rides with 5⭐ ratings this week.',
-            progress: 11,
-            target: 15,
-            rewardSummary: 'Earn "Quartz Driver" NFT + 120 karma',
-            status: 'active'
-        },
-        {
-            id: 'mission-2',
-            title: 'Community Anchor',
-            description: 'Host two Telegram office hours sessions.',
-            progress: 2,
-            target: 2,
-            rewardSummary: 'Unlock exclusive merch drop',
-            status: 'completed'
-        },
-        {
-            id: 'mission-3',
-            title: 'Bridge Pathfinder',
-            description: 'Process $5k volume via Universal Asset Bridge.',
-            progress: 3200,
-            target: 5000,
-            rewardSummary: '0.5% swap rebate + collectible',
-            status: 'active'
-        }
-    ];
-
-    return {
-        greeting: `Welcome back, ${name}`,
-        stats,
-        activities,
-        rewards,
-        missions
-    };
-}
-
-function formatAvatarName(avatar) {
-    if (!avatar) return 'Explorer';
-    // Try fullName first, then firstName+lastName, then username/email
-    const fullName = avatar.fullName || avatar.FullName;
-    if (fullName) return fullName;
-    
-    const firstName = avatar.firstName || avatar.FirstName || '';
-    const lastName = avatar.lastName || avatar.LastName || '';
-    if (firstName || lastName) {
-        return `${firstName} ${lastName}`.trim();
+// Initialize base URL (use centralized function if available, otherwise define local)
+function getAvatarDashboardAPIBaseURL() {
+    if (avatarDashboardState.baseUrl) {
+        return avatarDashboardState.baseUrl;
     }
     
-    return avatar.username || avatar.Username || avatar.email || avatar.Email || 'Explorer';
+    // Try to use centralized function first
+    if (typeof getOASISAPIBaseURL === 'function') {
+        return getOASISAPIBaseURL();
+    }
+    
+    const hostname = window.location.hostname;
+    const protocol = window.location.protocol;
+    
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        return 'https://localhost:5000';
+    }
+    
+    if (protocol === 'https:') {
+        return 'https://api.oasisplatform.world';
+    }
+    return 'http://api.oasisplatform.world';
 }
 
-/**
- * Render Avatar Dashboard Hero
- */
-function renderAvatarDashboardHero(avatar, greeting) {
-    const trustLabel = avatar?.trustLevel || 'gold';
-    const initials = (avatar?.firstName?.[0] || '') + (avatar?.lastName?.[0] || '') || avatar?.username?.[0]?.toUpperCase() || 'A';
-    const username = avatar?.username || 'avatar';
-    const avatarId = avatar?.avatarId || avatar?.id || '';
+// Get authentication token (use centralized function if available, otherwise local)
+function getAvatarDashboardAuthToken() {
+    // Try to use centralized function first
+    if (typeof getAuthToken === 'function') {
+        return getAuthToken();
+    }
+    
+    // Fallback to local implementation
+    try {
+        const authData = localStorage.getItem('oasis_auth');
+        if (authData) {
+            const auth = JSON.parse(authData);
+            return auth.token || auth.jwtToken;
+        }
+    } catch (error) {
+        console.error('Error getting auth token:', error);
+    }
+    return null;
+}
 
-    return `
-        <section class="avatar-dashboard-hero">
-            <div class="avatar-hero-content">
-                <div class="avatar-hero-left">
-                    <div class="avatar-hero-icon">${initials}</div>
-                    <div class="avatar-hero-info">
-                        <p class="avatar-hero-greeting">${greeting}</p>
-                        <div class="avatar-hero-name">
-                            @${username}
-                            <button class="avatar-copy-btn" onclick="copyToClipboard('avatar-username')" title="Copy username">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                                </svg>
-                            </button>
+// Get current avatar ID
+function getCurrentAvatarId() {
+    try {
+        const authData = localStorage.getItem('oasis_auth');
+        if (authData) {
+            const auth = JSON.parse(authData);
+            return auth.avatar?.avatarId || auth.avatar?.id;
+        }
+    } catch (error) {
+        console.error('Error getting avatar ID:', error);
+    }
+    return null;
+}
+
+// Fetch avatar profile
+async function fetchAvatarProfile(avatarId) {
+    const token = getAvatarDashboardAuthToken();
+    if (!token) {
+        throw new Error('Not authenticated. Please log in.');
+    }
+
+    const baseUrl = getAvatarDashboardAPIBaseURL();
+    const response = await fetch(`${baseUrl}/api/avatar/get-by-id/${avatarId}`, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data.result?.result || data.result || data;
+}
+
+// Fetch avatar detail (includes karma, stats, etc.)
+async function fetchAvatarDetail(avatarId) {
+    const token = getAvatarDashboardAuthToken();
+    if (!token) {
+        throw new Error('Not authenticated. Please log in.');
+    }
+
+    const baseUrl = getAvatarDashboardAPIBaseURL();
+    const response = await fetch(`${baseUrl}/api/avatar/get-avatar-detail-by-id/${avatarId}`, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+        // If 403, user might not have permission for detail endpoint, return null
+        if (response.status === 403) {
+            return null;
+        }
+        const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data.result?.result || data.result || data;
+}
+
+// Update avatar profile
+async function updateAvatarProfile(avatarId, updateData) {
+    const token = getAvatarDashboardAuthToken();
+    if (!token) {
+        throw new Error('Not authenticated. Please log in.');
+    }
+
+    const baseUrl = getAvatarDashboardAPIBaseURL();
+    const response = await fetch(`${baseUrl}/api/avatar/update-by-id/${avatarId}`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(updateData)
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data.result?.result || data.result || data;
+}
+
+// Render avatar profile display
+function renderAvatarProfile(avatar, avatarDetail) {
+    const container = document.getElementById('avatar-dashboard-content');
+    if (!container) return;
+
+    const karma = avatarDetail?.karma || avatar?.karma || 0;
+    const xp = avatarDetail?.xp || avatar?.xp || 0;
+    const level = avatarDetail?.level || avatar?.level || 1;
+    const registrationDate = avatar?.createdDate 
+        ? new Date(avatar.createdDate).toLocaleDateString()
+        : 'N/A';
+
+    container.innerHTML = `
+        <div class="portal-section">
+            <div class="avatar-dashboard-header">
+                <h2 class="portal-section-title">Avatar Profile</h2>
+                <button class="portal-button portal-button-primary" onclick="avatarDashboardEditProfile()">
+                    <span class="portal-button-icon">✏️</span>
+                    Edit Profile
+                </button>
+            </div>
+
+            <div class="avatar-dashboard-grid">
+                <!-- Profile Card -->
+                <div class="avatar-profile-card">
+                    <div class="avatar-profile-header">
+                        <div class="avatar-profile-image">
+                            ${avatar?.avatarPortrait?.value 
+                                ? `<img src="${avatar.avatarPortrait.value}" alt="Avatar" />`
+                                : `<div class="avatar-profile-placeholder">${(avatar?.firstName?.[0] || avatar?.username?.[0] || 'A').toUpperCase()}</div>`
+                            }
                         </div>
-                        <div class="avatar-hero-meta">
-                            <span class="avatar-trust-badge">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                                </svg>
-                                ${trustLabel} tier
+                        <div class="avatar-profile-info">
+                            <h3 class="avatar-profile-name">
+                                ${avatar?.fullName || `${avatar?.firstName || ''} ${avatar?.lastName || ''}`.trim() || avatar?.username || 'User'}
+                            </h3>
+                            <p class="avatar-profile-username">@${avatar?.username || 'username'}</p>
+                            <p class="avatar-profile-email">${avatar?.email || 'N/A'}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="avatar-profile-details">
+                        <div class="avatar-detail-item">
+                            <span class="avatar-detail-label">Avatar ID:</span>
+                            <span class="avatar-detail-value avatar-id-link" title="${avatar?.avatarId || avatar?.id}">
+                                ${(avatar?.avatarId || avatar?.id || '').substring(0, 8)}...
                             </span>
-                            ${avatar?.email ? `<span>${avatar.email}</span>` : ''}
-                            ${avatarId ? `<button class="avatar-id-link" onclick="copyToClipboard('avatar-id-display')">${formatAddress(avatarId, 6)}</button>` : ''}
+                        </div>
+                        <div class="avatar-detail-item">
+                            <span class="avatar-detail-label">Registration Date:</span>
+                            <span class="avatar-detail-value">${registrationDate}</span>
+                        </div>
+                        ${avatar?.avatarType 
+                            ? `<div class="avatar-detail-item">
+                                <span class="avatar-detail-label">Avatar Type:</span>
+                                <span class="avatar-detail-value">${avatar.avatarType}</span>
+                               </div>`
+                            : ''
+                        }
+                    </div>
+                </div>
+
+                <!-- Statistics Card -->
+                <div class="avatar-stats-card">
+                    <h3 class="avatar-stats-title">Statistics</h3>
+                    <div class="avatar-stats-grid">
+                        <div class="avatar-stat-item">
+                            <div class="avatar-stat-icon">⭐</div>
+                            <div class="avatar-stat-content">
+                                <div class="avatar-stat-label">Karma</div>
+                                <div class="avatar-stat-value">${karma.toLocaleString()}</div>
+                            </div>
+                        </div>
+                        <div class="avatar-stat-item">
+                            <div class="avatar-stat-icon">📈</div>
+                            <div class="avatar-stat-content">
+                                <div class="avatar-stat-label">XP</div>
+                                <div class="avatar-stat-value">${xp.toLocaleString()}</div>
+                            </div>
+                        </div>
+                        <div class="avatar-stat-item">
+                            <div class="avatar-stat-icon">🎯</div>
+                            <div class="avatar-stat-content">
+                                <div class="avatar-stat-label">Level</div>
+                                <div class="avatar-stat-value">${level}</div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="avatar-hero-actions">
-                    <button class="btn-text avatar-action-btn" onclick="copyToClipboard('avatar-token')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        Copy token
+            </div>
+
+            ${avatarDetail 
+                ? `<div class="avatar-additional-stats">
+                    <h3>Additional Information</h3>
+                    <div class="avatar-detail-grid">
+                        ${avatarDetail.address 
+                            ? `<div class="avatar-detail-item">
+                                <span class="avatar-detail-label">Address:</span>
+                                <span class="avatar-detail-value">${avatarDetail.address}</span>
+                               </div>`
+                            : ''
+                        }
+                        ${avatarDetail.dob 
+                            ? `<div class="avatar-detail-item">
+                                <span class="avatar-detail-label">Date of Birth:</span>
+                                <span class="avatar-detail-value">${new Date(avatarDetail.dob).toLocaleDateString()}</span>
+                               </div>`
+                            : ''
+                        }
+                    </div>
+                </div>`
+                : ''
+            }
+        </div>
+    `;
+}
+
+// Render edit profile form
+function renderEditProfileForm(avatar) {
+    const container = document.getElementById('avatar-dashboard-content');
+    if (!container) return;
+
+    container.innerHTML = `
+        <div class="portal-section">
+            <div class="avatar-dashboard-header">
+                <h2 class="portal-section-title">Edit Profile</h2>
+                <button class="portal-button" onclick="avatarDashboardCancelEdit()">
+                    Cancel
+                </button>
+            </div>
+
+            <form id="avatar-edit-form" class="avatar-edit-form" onsubmit="avatarDashboardSaveProfile(event)">
+                <div class="form-group">
+                    <label for="avatar-title">Title</label>
+                    <select id="avatar-title" name="title" class="form-control">
+                        <option value="Mr" ${avatar?.title === 'Mr' ? 'selected' : ''}>Mr</option>
+                        <option value="Mrs" ${avatar?.title === 'Mrs' ? 'selected' : ''}>Mrs</option>
+                        <option value="Ms" ${avatar?.title === 'Ms' ? 'selected' : ''}>Ms</option>
+                        <option value="Dr" ${avatar?.title === 'Dr' ? 'selected' : ''}>Dr</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar-firstname">First Name</label>
+                    <input 
+                        type="text" 
+                        id="avatar-firstname" 
+                        name="firstName" 
+                        class="form-control"
+                        value="${avatar?.firstName || ''}"
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar-lastname">Last Name</label>
+                    <input 
+                        type="text" 
+                        id="avatar-lastname" 
+                        name="lastName" 
+                        class="form-control"
+                        value="${avatar?.lastName || ''}"
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar-username">Username</label>
+                    <input 
+                        type="text" 
+                        id="avatar-username" 
+                        name="username" 
+                        class="form-control"
+                        value="${avatar?.username || ''}"
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar-email">Email</label>
+                    <input 
+                        type="email" 
+                        id="avatar-email" 
+                        name="email" 
+                        class="form-control"
+                        value="${avatar?.email || ''}"
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar-password">New Password (leave blank to keep current)</label>
+                    <input 
+                        type="password" 
+                        id="avatar-password" 
+                        name="password" 
+                        class="form-control"
+                        placeholder="Enter new password"
+                    />
+                </div>
+
+                <div id="avatar-edit-error" class="error-message" style="display: none;"></div>
+                <div id="avatar-edit-success" class="success-message" style="display: none;"></div>
+
+                <div class="form-actions">
+                    <button type="submit" class="portal-button portal-button-primary" id="avatar-save-btn">
+                        Save Changes
                     </button>
-                    <button class="btn-primary avatar-action-btn">
-                        Manage avatar
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="7" y1="17" x2="17" y2="7"></line>
-                            <polyline points="7 7 17 7 17 17"></polyline>
-                        </svg>
-                    </button>
-                    <button class="btn-text avatar-action-btn" onclick="handleLogout()">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                            <polyline points="16 17 21 12 16 7"></polyline>
-                            <line x1="21" y1="12" x2="9" y2="12"></line>
-                        </svg>
-                        Sign out
+                    <button type="button" class="portal-button" onclick="avatarDashboardCancelEdit()">
+                        Cancel
                     </button>
                 </div>
-            </div>
-            <span id="avatar-username" style="display: none;">${username}</span>
-            <span id="avatar-id-display" style="display: none;">${avatarId}</span>
-            <span id="avatar-token" style="display: none;">${localStorage.getItem('oasis_auth') ? JSON.parse(localStorage.getItem('oasis_auth')).token : ''}</span>
-        </section>
-    `;
-}
-
-/**
- * Render Stats Grid
- */
-function renderStatsGrid(stats) {
-    const trendColors = {
-        up: 'text-emerald-400',
-        down: 'text-red-400',
-        flat: 'text-gray-400'
-    };
-
-    return `
-        <div class="avatar-stats-grid">
-            ${stats.map(stat => `
-                <div class="avatar-stat-card">
-                    <p class="avatar-stat-label">${stat.label}</p>
-                    <div class="avatar-stat-value">${stat.value}</div>
-                    ${stat.sublabel ? `<p class="avatar-stat-sublabel">${stat.sublabel}</p>` : ''}
-                    ${stat.trend ? `
-                        <p class="avatar-stat-trend ${trendColors[stat.trend.direction]}">
-                            ${stat.trend.value}
-                        </p>
-                    ` : ''}
-                </div>
-            `).join('')}
+            </form>
         </div>
     `;
 }
 
-/**
- * Render Activity Feed
- */
-function renderActivityFeed(activities) {
-    const providerLogos = {
-        'SolanaOASIS': 'https://assets.coingecko.com/coins/images/4128/large/solana.png',
-        'EthereumOASIS': 'https://assets.coingecko.com/coins/images/279/large/ethereum.png',
-        'PolygonOASIS': 'https://assets.coingecko.com/coins/images/4713/large/matic-token-icon.png'
-    };
+// Render loading state
+function renderLoading() {
+    const container = document.getElementById('avatar-dashboard-content');
+    if (!container) return;
 
-    return `
-        <div class="avatar-activity-feed">
-            <div class="avatar-section-header">
-                <div>
-                    <p class="avatar-section-label">Recent activity</p>
-                    <h2 class="avatar-section-title">Cross-network highlights</h2>
-                </div>
-                <button class="avatar-section-link">View all</button>
-            </div>
-            <div class="avatar-activity-list">
-                ${activities.map(activity => {
-                    const logoUrl = providerLogos[activity.providerType] || '';
-                    return `
-                        <div class="avatar-activity-item">
-                            <div class="avatar-activity-icon">
-                                ${logoUrl ? `<img src="${logoUrl}" alt="${activity.providerType}" />` : `<span>${activity.source[0]}</span>`}
-                            </div>
-                            <div class="avatar-activity-content">
-                                <div class="avatar-activity-header">
-                                    <p class="avatar-activity-title">${activity.title}</p>
-                                    <span class="avatar-activity-time">• ${activity.timestamp}</span>
-                                </div>
-                                <p class="avatar-activity-description">${activity.description}</p>
-                                <div class="avatar-activity-meta">
-                                    <span class="avatar-activity-source">${activity.source}</span>
-                                    ${activity.valueChange ? `<span class="avatar-activity-change">${activity.valueChange}</span>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('')}
+    container.innerHTML = `
+        <div class="portal-section">
+            <div class="empty-state">
+                <div class="loading-spinner"></div>
+                <p class="empty-state-text">Loading avatar profile...</p>
             </div>
         </div>
     `;
 }
 
-/**
- * Render Missions Panel
- */
-function renderMissionsPanel(missions) {
-    return `
-        <div class="avatar-missions-panel">
-            <div class="avatar-section-header">
-                <div>
-                    <p class="avatar-section-label">Active quests</p>
-                    <h2 class="avatar-section-title">Keep leveling up</h2>
-                </div>
-                <button class="avatar-section-link">View missions</button>
-            </div>
-            <div class="avatar-missions-list">
-                ${missions.map(mission => {
-                    const progressPct = Math.min(100, Math.round((mission.progress / mission.target) * 100));
-                    const statusClass = mission.status === 'completed' ? 'text-emerald-400' : 
-                                      mission.status === 'active' ? 'text-purple-300' : 'text-gray-500';
-                    return `
-                        <div class="avatar-mission-item">
-                            <div class="avatar-mission-header">
-                                <div>
-                                    <p class="avatar-mission-title">${mission.title}</p>
-                                    <p class="avatar-mission-description">${mission.description}</p>
-                                </div>
-                                <span class="avatar-mission-status ${statusClass}">${mission.status}</span>
-                            </div>
-                            <div class="avatar-mission-progress">
-                                <div class="avatar-mission-progress-info">
-                                    <span>${mission.progress}/${mission.target}</span>
-                                    <span>${mission.rewardSummary}</span>
-                                </div>
-                                <div class="avatar-mission-progress-bar">
-                                    <div class="avatar-mission-progress-fill" style="width: ${progressPct}%"></div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }).join('')}
+// Render error state
+function renderError(error) {
+    const container = document.getElementById('avatar-dashboard-content');
+    if (!container) return;
+
+    container.innerHTML = `
+        <div class="portal-section">
+            <div class="empty-state">
+                <div class="error-icon">⚠️</div>
+                <h3 class="empty-state-title">Error Loading Profile</h3>
+                <p class="empty-state-text">${error || 'An error occurred while loading your avatar profile.'}</p>
+                <button class="portal-button portal-button-primary" onclick="loadAvatarDashboard()">
+                    Try Again
+                </button>
             </div>
         </div>
     `;
 }
 
-/**
- * Render Rewards Grid
- */
-function renderRewardsGrid(rewards) {
-    const statusStyles = {
-        claimed: 'text-emerald-300 bg-emerald-500/10 border border-emerald-500/20',
-        available: 'text-purple-300 bg-purple-500/10 border border-purple-500/20',
-        locked: 'text-gray-400 bg-gray-700/40 border border-gray-600/50'
-    };
+// Render not authenticated state
+function renderNotAuthenticated() {
+    const container = document.getElementById('avatar-dashboard-content');
+    if (!container) return;
 
-    return `
-        <div class="avatar-rewards-grid">
-            <div class="avatar-section-header">
-                <div>
-                    <p class="avatar-section-label">Rewards vault</p>
-                    <h2 class="avatar-section-title">NFTs & perks earned</h2>
-                </div>
-                <button class="avatar-section-link" onclick="switchTab('nfts'); return false;">Go to wallet</button>
-            </div>
-            <div class="avatar-rewards-list">
-                ${rewards.map(reward => {
-                    const statusClass = statusStyles[reward.status] || statusStyles.locked;
-                    return `
-                        <div class="avatar-reward-item">
-                            <div class="avatar-reward-image">
-                                <img src="${reward.imageUrl}" alt="${reward.title}" />
-                            </div>
-                            <div class="avatar-reward-info">
-                                <div class="avatar-reward-header">
-                                    <p class="avatar-reward-title">${reward.title}</p>
-                                    <span class="avatar-reward-status ${statusClass}">${reward.status}</span>
-                                </div>
-                                <p class="avatar-reward-description">${reward.description}</p>
-                                <p class="avatar-reward-source">Source: ${reward.source}</p>
-                            </div>
-                        </div>
-                    `;
-                }).join('')}
+    container.innerHTML = `
+        <div class="portal-section">
+            <div class="empty-state">
+                <div class="error-icon">🔒</div>
+                <h3 class="empty-state-title">Authentication Required</h3>
+                <p class="empty-state-text">Please log in to view your avatar profile.</p>
+                <button class="portal-button portal-button-primary" onclick="switchAvatarAuthMode('login')">
+                    Log In
+                </button>
             </div>
         </div>
     `;
 }
 
-/**
- * Load and render avatar dashboard
- */
-function loadAvatarDashboard() {
-    const dashboardContainer = document.getElementById('avatar-dashboard-content');
-    if (!dashboardContainer) {
+// Main load function
+async function loadAvatarDashboard() {
+    console.log('Avatar dashboard module loaded');
+    const container = document.getElementById('avatar-dashboard-content');
+    if (!container) {
         console.error('Avatar dashboard container not found');
         return;
     }
 
-    const authData = localStorage.getItem('oasis_auth');
-    if (!authData) {
-        // Show login prompt if not authenticated
-        dashboardContainer.innerHTML = `
-            <div class="portal-section">
-                <div style="text-align: center; padding: 3rem;">
-                    <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Avatar Dashboard</h3>
-                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Please sign in to view your avatar dashboard.</p>
-                    <button class="btn-login" onclick="openLoginModal()">Sign In</button>
-                </div>
-            </div>
-        `;
+    // Check authentication
+    const avatarId = getCurrentAvatarId();
+    if (!avatarId) {
+        renderNotAuthenticated();
         return;
     }
 
-    try {
-        const auth = JSON.parse(authData);
-        const avatar = auth.avatar;
-        
-        if (!avatar) {
-            dashboardContainer.innerHTML = `
-                <div class="portal-section">
-                    <div style="text-align: center; padding: 3rem;">
-                        <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Avatar Dashboard</h3>
-                        <p style="color: var(--text-secondary);">Avatar data not found. Please sign in again.</p>
-                    </div>
-                </div>
-            `;
-            return;
-        }
+    // Set loading state
+    avatarDashboardState.isLoading = true;
+    avatarDashboardState.error = null;
+    renderLoading();
 
-        const insights = buildAvatarInsights(avatar);
-        
-        // Render dashboard components
-        dashboardContainer.innerHTML = `
-            ${renderAvatarDashboardHero(avatar, insights.greeting)}
-            ${renderStatsGrid(insights.stats)}
-            <div class="avatar-dashboard-grid">
-                <div class="avatar-dashboard-main">
-                    ${renderActivityFeed(insights.activities)}
-                </div>
-                <div class="avatar-dashboard-sidebar">
-                    ${renderMissionsPanel(insights.missions)}
-                </div>
-            </div>
-            ${renderRewardsGrid(insights.rewards)}
-        `;
+    try {
+        // Fetch avatar profile and detail in parallel
+        const [avatar, avatarDetail] = await Promise.all([
+            fetchAvatarProfile(avatarId),
+            fetchAvatarDetail(avatarId).catch(() => null) // Detail might fail if not authorized
+        ]);
+
+        avatarDashboardState.avatar = avatar;
+        avatarDashboardState.avatarDetail = avatarDetail;
+        avatarDashboardState.isLoading = false;
+
+        renderAvatarProfile(avatar, avatarDetail);
     } catch (error) {
         console.error('Error loading avatar dashboard:', error);
-        if (dashboardContainer) {
-            dashboardContainer.innerHTML = `
-                <div class="portal-section">
-                    <div style="text-align: center; padding: 3rem;">
-                        <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Error</h3>
-                        <p style="color: var(--text-secondary);">Failed to load avatar dashboard. Please try refreshing the page.</p>
-                    </div>
-                </div>
-            `;
+        avatarDashboardState.error = error.message;
+        avatarDashboardState.isLoading = false;
+        renderError(error.message);
+    }
+}
+
+// Edit profile function
+function avatarDashboardEditProfile() {
+    if (!avatarDashboardState.avatar) {
+        loadAvatarDashboard();
+        return;
+    }
+    avatarDashboardState.isEditing = true;
+    renderEditProfileForm(avatarDashboardState.avatar);
+}
+
+// Cancel edit function
+function avatarDashboardCancelEdit() {
+    avatarDashboardState.isEditing = false;
+    if (avatarDashboardState.avatar) {
+        renderAvatarProfile(avatarDashboardState.avatar, avatarDashboardState.avatarDetail);
+    } else {
+        loadAvatarDashboard();
+    }
+}
+
+// Save profile function
+async function avatarDashboardSaveProfile(event) {
+    event.preventDefault();
+    
+    const avatarId = getCurrentAvatarId();
+    if (!avatarId) {
+        alert('Not authenticated. Please log in.');
+        return;
+    }
+
+    const form = event.target;
+    const formData = new FormData(form);
+    const updateData = {
+        title: formData.get('title') || undefined,
+        firstName: formData.get('firstName') || undefined,
+        lastName: formData.get('lastName') || undefined,
+        username: formData.get('username') || undefined,
+        email: formData.get('email') || undefined,
+        password: formData.get('password') || undefined
+    };
+
+    // Remove undefined values
+    Object.keys(updateData).forEach(key => {
+        if (updateData[key] === undefined || updateData[key] === '') {
+            delete updateData[key];
+        }
+    });
+
+    const errorDiv = document.getElementById('avatar-edit-error');
+    const successDiv = document.getElementById('avatar-edit-success');
+    const saveBtn = document.getElementById('avatar-save-btn');
+
+    // Hide previous messages
+    if (errorDiv) errorDiv.style.display = 'none';
+    if (successDiv) successDiv.style.display = 'none';
+
+    // Disable save button
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+    }
+
+    try {
+        const updatedAvatar = await updateAvatarProfile(avatarId, updateData);
+        avatarDashboardState.avatar = updatedAvatar;
+
+        // Update localStorage auth data
+        try {
+            const authData = localStorage.getItem('oasis_auth');
+            if (authData) {
+                const auth = JSON.parse(authData);
+                auth.avatar = { ...auth.avatar, ...updatedAvatar };
+                localStorage.setItem('oasis_auth', JSON.stringify(auth));
+            }
+        } catch (e) {
+            console.warn('Could not update localStorage:', e);
+        }
+
+        // Show success message
+        if (successDiv) {
+            successDiv.textContent = 'Profile updated successfully!';
+            successDiv.style.display = 'block';
+        }
+
+        // Reload profile after a short delay
+        setTimeout(() => {
+            avatarDashboardState.isEditing = false;
+            loadAvatarDashboard();
+        }, 1500);
+    } catch (error) {
+        console.error('Error updating profile:', error);
+        if (errorDiv) {
+            errorDiv.textContent = error.message || 'Failed to update profile. Please try again.';
+            errorDiv.style.display = 'block';
+        }
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Changes';
         }
     }
 }
 
-function handleLogout() {
-    localStorage.removeItem('oasis_auth');
-    window.location.reload();
+// Export to window
+if (typeof window !== 'undefined') {
+    window.loadAvatarDashboard = loadAvatarDashboard;
+    window.avatarDashboardEditProfile = avatarDashboardEditProfile;
+    window.avatarDashboardCancelEdit = avatarDashboardCancelEdit;
+    window.avatarDashboardSaveProfile = avatarDashboardSaveProfile;
 }
 
-function formatAddress(address, chars = 6) {
-    if (!address) return '';
-    if (address.length <= chars * 2) return address;
-    return `${address.substring(0, chars)}...${address.substring(address.length - chars)}`;
-}
-
-// Make function globally available
-window.loadAvatarDashboard = loadAvatarDashboard;

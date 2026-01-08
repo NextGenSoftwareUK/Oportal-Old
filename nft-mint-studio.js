@@ -173,6 +173,7 @@ const SUPPORTED_CHAINS = [
 // NFT Mint Studio State
 const nftMintStudioState = {
     loading: false,
+    mode: 'form', // 'form' or 'ai'
     activeStep: 'chain-selection', // Start with chain selection
     selectedChain: null, // Selected chain object
     configPreset: null, // Chain-specific preset
@@ -272,6 +273,32 @@ async function loadNFTMintStudio() {
  * Render the main NFT Mint Studio UI
  */
 function renderNFTMintStudio(container) {
+    // If AI mode is active, render AI assistant
+    if (nftMintStudioState.mode === 'ai') {
+        if (typeof renderAINFTAssistant === 'function') {
+            container.innerHTML = renderAINFTAssistant();
+            if (typeof initAINFTAssistant === 'function') {
+                initAINFTAssistant();
+            }
+            // Attach mode toggle listeners after AI assistant is rendered
+            setTimeout(() => {
+                if (typeof attachModeToggleListenersForAI === 'function') {
+                    attachModeToggleListenersForAI();
+                }
+            }, 100);
+        } else {
+            container.innerHTML = `
+                <div class="portal-section">
+                    <div class="portal-card">
+                        <p style="color: var(--text-secondary);">AI NFT Assistant is loading...</p>
+                    </div>
+                </div>
+            `;
+        }
+        return;
+    }
+
+    // Render form mode (existing wizard)
     container.innerHTML = `
         <div class="portal-section">
             <div class="portal-section-header">
@@ -281,10 +308,14 @@ function renderNFTMintStudio(container) {
                 </div>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
                     <span style="font-size: 0.875rem; color: var(--text-secondary);">
-                        ${nftMintStudioState.baseUrl.includes('devnet') ? '🔷 Devnet' : '✅ Production'}
+                        ${nftMintStudioState.baseUrl.includes('devnet') ? 'Devnet' : 'Production'}
                     </span>
                 </div>
             </div>
+        </div>
+
+        <div class="portal-section">
+            ${renderModeToggle()}
         </div>
 
         <div class="portal-section">
@@ -298,6 +329,138 @@ function renderNFTMintStudio(container) {
 
     // Attach event listeners
     attachWizardListeners();
+    attachModeToggleListeners();
+}
+
+/**
+ * Render mode toggle
+ */
+function renderModeToggle() {
+    const isFormMode = nftMintStudioState.mode === 'form';
+    const isAIMode = nftMintStudioState.mode === 'ai';
+
+    return `
+        <div class="portal-card" style="padding: 1rem;">
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <span style="
+                    font-size: 0.75rem;
+                    color: var(--text-tertiary);
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                    margin-right: 0.5rem;
+                ">Mode:</span>
+                <button
+                    type="button"
+                    id="mode-toggle-form"
+                    class="mode-toggle-btn"
+                    data-mode="form"
+                    style="
+                        padding: 0.5rem 1rem;
+                        background: ${isFormMode ? 'rgba(255, 255, 255, 0.1)' : 'transparent'};
+                        border: 1px solid ${isFormMode ? 'var(--border-color)' : 'var(--border-color)'};
+                        border-radius: 0.375rem;
+                        color: ${isFormMode ? 'var(--text-primary)' : 'var(--text-secondary)'};
+                        font-size: 0.875rem;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                    "
+                >
+                    Form Mode
+                </button>
+                <button
+                    type="button"
+                    id="mode-toggle-ai"
+                    class="mode-toggle-btn"
+                    data-mode="ai"
+                    style="
+                        padding: 0.5rem 1rem;
+                        background: ${isAIMode ? 'rgba(255, 255, 255, 0.1)' : 'transparent'};
+                        border: 1px solid ${isAIMode ? 'var(--border-color)' : 'var(--border-color)'};
+                        border-radius: 0.375rem;
+                        color: ${isAIMode ? 'var(--text-primary)' : 'var(--text-secondary)'};
+                        font-size: 0.875rem;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                    "
+                >
+                    AI Mode
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Attach mode toggle listeners
+ */
+function attachModeToggleListeners() {
+    // Use event delegation on the container for better reliability
+    const container = document.getElementById('nft-mint-studio-content');
+    if (!container) return;
+    
+    // Remove old listeners by cloning
+    const formBtn = document.getElementById('mode-toggle-form');
+    const aiBtn = document.getElementById('mode-toggle-ai');
+    
+    if (formBtn) {
+        formBtn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            switchNFTMode('form');
+        };
+    }
+    
+    if (aiBtn) {
+        aiBtn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            switchNFTMode('ai');
+        };
+    }
+}
+
+/**
+ * Attach mode toggle listeners for AI mode
+ */
+function attachModeToggleListenersForAI() {
+    const formBtn = document.getElementById('ai-mode-toggle-form');
+    const aiBtn = document.getElementById('ai-mode-toggle-ai');
+    
+    if (formBtn) {
+        formBtn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            switchNFTMode('form');
+        };
+    }
+    
+    if (aiBtn) {
+        aiBtn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            switchNFTMode('ai');
+        };
+    }
+}
+
+/**
+ * Switch NFT mode
+ */
+function switchNFTMode(mode) {
+    console.log('switchNFTMode called with mode:', mode);
+    if (mode !== 'form' && mode !== 'ai') {
+        console.error('Invalid mode:', mode);
+        return;
+    }
+
+    nftMintStudioState.mode = mode;
+    const container = document.getElementById('nft-mint-studio-content');
+    if (container) {
+        console.log('Rendering NFT Mint Studio with mode:', mode);
+        renderNFTMintStudio(container);
+    } else {
+        console.error('nft-mint-studio-content container not found');
+    }
 }
 
 /**
@@ -1247,6 +1410,7 @@ if (typeof window !== 'undefined') {
     window.loadNFTMintStudio = loadNFTMintStudio;
     window.handleNFTAuthenticate = handleNFTAuthenticate;
     window.handleProviderRegister = handleProviderRegister;
+    window.switchNFTMode = switchNFTMode;
     window.handleProviderActivate = handleProviderActivate;
     window.handleNFTMint = handleNFTMint;
     window.navigateWizardStep = navigateWizardStep;
