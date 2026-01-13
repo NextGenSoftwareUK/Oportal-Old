@@ -104,30 +104,10 @@ function renderAINFTAssistant() {
 
         <div class="portal-section">
             <div class="portal-card">
-                <!-- Chat Interface -->
-                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-                    <!-- Messages Area -->
-                    <div id="ai-messages-container" style="
-                        min-height: 300px;
-                        max-height: 500px;
-                        padding: 1.5rem;
-                        background: rgba(0, 0, 0, 0.4);
-                        border: 1px solid var(--border-color);
-                        border-radius: 0.5rem;
-                        overflow-y: auto;
-                        display: flex;
-                        flex-direction: column;
-                        gap: 1rem;
-                    ">
-                        ${renderAIWelcomeMessage()}
-                        ${aiNFTAssistantState.userInput ? renderUserMessage(aiNFTAssistantState.userInput) : ''}
-                        ${aiNFTAssistantState.isLoading ? renderAILoadingMessage() : ''}
-                        ${aiNFTAssistantState.parsedData ? renderParsedPreview(aiNFTAssistantState.parsedData) : ''}
-                        ${aiNFTAssistantState.error ? renderErrorMessage(aiNFTAssistantState.error) : ''}
-                    </div>
-
-                    <!-- Input Area -->
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <!-- Two Column Layout -->
+                <div class="ai-assistant-layout" style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.5rem; align-items: start;">
+                    <!-- Left Column: Input Area (More Prominent) -->
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;">
                         <div id="file-upload-section-container">
                             ${renderFileUploadSection()}
                         </div>
@@ -136,7 +116,7 @@ function renderAINFTAssistant() {
                             placeholder="Try: &quot;Create an NFT called 'My Artwork' with description 'A beautiful piece' priced at 1 SOL&quot;"
                             style="
                                 width: 100%;
-                                min-height: 100px;
+                                min-height: 200px;
                                 padding: 1rem;
                                 background: rgba(255, 255, 255, 0.05);
                                 border: 1px solid var(--border-color);
@@ -203,6 +183,31 @@ function renderAINFTAssistant() {
                                     ${aiNFTAssistantState.isLoading ? 'Processing...' : 'Send'}
                                 </button>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Welcome Message and Messages Area -->
+                    <div style="display: flex; flex-direction: column; gap: 1rem; min-width: 0;">
+                        <!-- Welcome Message -->
+                        ${renderAIWelcomeMessage()}
+                        
+                        <!-- Messages Area -->
+                        <div id="ai-messages-container" style="
+                            min-height: 300px;
+                            max-height: 500px;
+                            padding: 1.5rem;
+                            background: rgba(0, 0, 0, 0.4);
+                            border: 1px solid var(--border-color);
+                            border-radius: 0.5rem;
+                            overflow-y: auto;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 1rem;
+                        ">
+                            ${aiNFTAssistantState.userInput ? renderUserMessage(aiNFTAssistantState.userInput) : ''}
+                            ${aiNFTAssistantState.isLoading ? renderAILoadingMessage() : ''}
+                            ${aiNFTAssistantState.parsedData ? renderParsedPreview(aiNFTAssistantState.parsedData) : ''}
+                            ${aiNFTAssistantState.error ? renderErrorMessage(aiNFTAssistantState.error) : ''}
                         </div>
                     </div>
                 </div>
@@ -1183,7 +1188,6 @@ function updateAIMessagesContainer() {
     if (!container) return;
 
     container.innerHTML = `
-        ${renderAIWelcomeMessage()}
         ${aiNFTAssistantState.userInput ? renderUserMessage(aiNFTAssistantState.userInput) : ''}
         ${aiNFTAssistantState.isLoading ? renderAILoadingMessage() : ''}
         ${aiNFTAssistantState.parsedData ? renderParsedPreview(aiNFTAssistantState.parsedData) : ''}

@@ -72,6 +72,318 @@ a {
     background: rgba(255, 255, 255, 0.3);
 }
 
+/* Wallet Modal Styles */
+.wallet-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    backdrop-filter: blur(4px);
+}
+
+.wallet-modal-content {
+    background: var(--background-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.wallet-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.wallet-modal-header h2 {
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.wallet-modal-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.wallet-modal-close:hover {
+    background: var(--accent-color);
+    color: var(--text-primary);
+}
+
+.wallet-modal-body {
+    padding: 1.5rem;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.wallet-modal-footer {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.wallet-modal-description {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+}
+
+.wallet-method-selection {
+    display: flex;
+    flex-direction: column;
+}
+
+.wallet-method-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.wallet-method-card {
+    background: var(--background-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.wallet-method-card:hover {
+    border-color: var(--accent-color);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.wallet-method-icon {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+}
+
+.wallet-method-title {
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.wallet-method-description {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.wallet-provider-selection {
+    margin-top: 1.5rem;
+}
+
+.wallet-form-group {
+    margin-bottom: 1.5rem;
+}
+
+.wallet-form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.wallet-form-select,
+.wallet-form-input {
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--background-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-family: inherit;
+}
+
+.wallet-form-select:focus,
+.wallet-form-input:focus {
+    outline: none;
+    border-color: var(--accent-color);
+}
+
+.wallet-form-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.wallet-form-input-group .wallet-form-input {
+    padding-right: 3rem;
+}
+
+.wallet-form-toggle {
+    position: absolute;
+    right: 0.5rem;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0.25rem;
+    font-size: 1rem;
+}
+
+.wallet-form-toggle:hover {
+    color: var(--text-primary);
+}
+
+.wallet-form-help {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    margin-top: 0.25rem;
+}
+
+.wallet-action-buttons {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.wallet-generated-keys {
+    background: var(--background-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+}
+
+.wallet-key-display {
+    margin-bottom: 1.5rem;
+}
+
+.wallet-key-display:last-child {
+    margin-bottom: 0;
+}
+
+.wallet-key-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.wallet-key-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 0.75rem;
+}
+
+.wallet-key-value code {
+    flex: 1;
+    font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    word-break: break-all;
+    overflow-wrap: break-word;
+}
+
+.wallet-key-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.wallet-key-copy,
+.wallet-key-toggle {
+    background: var(--accent-color);
+    border: none;
+    color: var(--text-primary);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    transition: all 0.2s;
+}
+
+.wallet-key-copy:hover,
+.wallet-key-toggle:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.wallet-key-warning {
+    display: block;
+    font-size: 0.75rem;
+    color: #ffaa00;
+    margin-top: 0.5rem;
+}
+
+.wallet-error-message {
+    background: rgba(255, 68, 68, 0.1);
+    border: 1px solid rgba(255, 68, 68, 0.3);
+    border-radius: 6px;
+    padding: 1rem;
+    color: #ff4444;
+    font-size: 0.875rem;
+    margin-top: 1rem;
+}
+
+.wallet-generate-step,
+.wallet-import-step {
+    display: flex;
+    flex-direction: column;
+}
+
+.wallet-generate-step h3,
+.wallet-import-step h3 {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+/* AI NFT Assistant Responsive Layout */
+.ai-assistant-layout {
+    display: grid !important;
+    grid-template-columns: 1.5fr 1fr !important;
+    gap: 1.5rem !important;
+}
+
+@media (max-width: 768px) {
+    .ai-assistant-layout {
+        grid-template-columns: 1fr !important;
+    }
+}
+
 
 
 
