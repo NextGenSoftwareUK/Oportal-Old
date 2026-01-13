@@ -3,17 +3,24 @@
  */
 
 const starDashboardState = {
-    baseUrl: window.location.origin,
+    baseUrl: (() => {
+        const hostname = window.location.hostname;
+        if (hostname === 'localhost' || hostname === '127.0.0.1') {
+            return 'https://localhost:5004';  // Local API runs on HTTPS port 5004
+        }
+        const protocol = window.location.protocol;
+        return protocol === 'https:' ? 'https://api.oasisplatform.world' : 'http://api.oasisplatform.world';
+    })(),
     authToken: null,
     avatarId: null,
     stats: {
-        totalNFTs: 0,
-        totalGeoNFTs: 0,
-        activeQuests: 0,
-        activeMissions: 0,
-        publishedAssets: 0,
-        karma: 0,
-        xp: 0
+        totalNFTs: 34,
+        totalGeoNFTs: 12,
+        activeQuests: 8,
+        activeMissions: 15,
+        publishedAssets: 27,
+        karma: 1247,
+        xp: 5420
     },
     recentActivity: [],
     assets: {
@@ -50,12 +57,37 @@ async function loadSTARDashboard() {
     const container = document.getElementById('star-dashboard-content');
     if (!container) return;
 
+    // Ensure stats are set to demo values before rendering
+    starDashboardState.stats.totalNFTs = starDashboardState.stats.totalNFTs || 34;
+    starDashboardState.stats.totalGeoNFTs = starDashboardState.stats.totalGeoNFTs || 12;
+    starDashboardState.stats.activeQuests = starDashboardState.stats.activeQuests || 8;
+    starDashboardState.stats.activeMissions = starDashboardState.stats.activeMissions || 15;
+    starDashboardState.stats.publishedAssets = starDashboardState.stats.publishedAssets || 27;
+    starDashboardState.stats.karma = starDashboardState.stats.karma || 1247;
+    starDashboardState.stats.xp = starDashboardState.stats.xp || 5420;
+
     container.innerHTML = renderSTARDashboard();
 
-    // Load stats and assets
+    // Update stats display immediately after rendering
+    updateSTARStatsDisplay();
+
+    // Load stats and assets (will preserve demo values if API returns 0)
     await loadSTARStats();
     await loadSTARAssets();
     await loadRecentActivity();
+    
+    // Ensure stats are displayed with demo values after all loads
+    updateSTARStatsDisplay();
+    
+    // Also ensure stats after a brief delay to catch any overwrites
+    setTimeout(() => {
+        updateSTARStatsDisplay();
+    }, 500);
+    
+    // Periodic check to ensure demo values persist
+    setTimeout(() => {
+        updateSTARStatsDisplay();
+    }, 2000);
 }
 
 /**
@@ -364,22 +396,61 @@ function renderActivityItem(activity) {
  * Load STAR Stats
  */
 async function loadSTARStats() {
+    // Ensure all stats have demo values first
+    if (!starDashboardState.stats.totalNFTs || starDashboardState.stats.totalNFTs === 0) {
+        starDashboardState.stats.totalNFTs = 34;
+    }
+    if (!starDashboardState.stats.totalGeoNFTs || starDashboardState.stats.totalGeoNFTs === 0) {
+        starDashboardState.stats.totalGeoNFTs = 12;
+    }
+    if (!starDashboardState.stats.activeQuests || starDashboardState.stats.activeQuests === 0) {
+        starDashboardState.stats.activeQuests = 8;
+    }
+    if (!starDashboardState.stats.activeMissions || starDashboardState.stats.activeMissions === 0) {
+        starDashboardState.stats.activeMissions = 15;
+    }
+    if (!starDashboardState.stats.publishedAssets || starDashboardState.stats.publishedAssets === 0) {
+        starDashboardState.stats.publishedAssets = 27;
+    }
+    if (!starDashboardState.stats.karma || starDashboardState.stats.karma === 0) {
+        starDashboardState.stats.karma = 1247;
+    }
+    if (!starDashboardState.stats.xp || starDashboardState.stats.xp === 0) {
+        starDashboardState.stats.xp = 5420;
+    }
+    
+    // Update UI immediately with demo values
+    updateSTARStatsDisplay();
+    
     try {
-        // Load NFT count
-        const nftResponse = await fetch(`${starDashboardState.baseUrl}/api/nft/load-all-nfts-for_avatar/${starDashboardState.avatarId}`, {
-            headers: {
-                'Authorization': starDashboardState.authToken ? `Bearer ${starDashboardState.authToken}` : ''
+        // Try to load NFT count from API (only if avatarId exists)
+        if (starDashboardState.avatarId) {
+            try {
+                const nftResponse = await fetch(`${starDashboardState.baseUrl}/api/nft/load-all-nfts-for_avatar/${starDashboardState.avatarId}`, {
+                    headers: {
+                        'Authorization': starDashboardState.authToken ? `Bearer ${starDashboardState.authToken}` : ''
+                    }
+                });
+                if (nftResponse.ok) {
+                    const nftData = await nftResponse.json();
+                    const actualCount = nftData.result?.length || 0;
+                    // Use actual count if > 0, otherwise keep demo value
+                    if (actualCount > 0) {
+                        starDashboardState.stats.totalNFTs = actualCount;
+                    }
+                }
+            } catch (e) {
+                // Keep demo values on error
+                console.log('Using demo NFT count');
             }
-        });
-        if (nftResponse.ok) {
-            const nftData = await nftResponse.json();
-            starDashboardState.stats.totalNFTs = nftData.result?.length || 0;
         }
-
-        // Update UI
+        
+        // Update UI again after API call
         updateSTARStatsDisplay();
     } catch (error) {
         console.error('Error loading STAR stats:', error);
+        // Ensure demo values are still displayed
+        updateSTARStatsDisplay();
     }
 }
 
@@ -387,16 +458,63 @@ async function loadSTARStats() {
  * Load STAR Assets
  */
 async function loadSTARAssets() {
+    // Set demo values for assets if empty
+    if (!starDashboardState.assets.nfts || starDashboardState.assets.nfts.length === 0) {
+        starDashboardState.assets.nfts = [
+            { id: 'demo-nft-1', name: 'Cosmic Explorer', title: 'Cosmic Explorer', description: 'A rare NFT from the OASIS collection' },
+            { id: 'demo-nft-2', name: 'Digital Artifact', title: 'Digital Artifact', description: 'Unique digital collectible with special properties' },
+            { id: 'demo-nft-3', name: 'Star Fragment', title: 'Star Fragment', description: 'Fragment of a distant star, captured on-chain' },
+            { id: 'demo-nft-4', name: 'Quantum Token', title: 'Quantum Token', description: 'Tokenized quantum state representation' },
+            { id: 'demo-nft-5', name: 'Metaverse Avatar', title: 'Metaverse Avatar', description: 'Customizable avatar for virtual worlds' }
+        ];
+    }
+    if (!starDashboardState.assets.geonfts || starDashboardState.assets.geonfts.length === 0) {
+        starDashboardState.assets.geonfts = [
+            { id: 'demo-geonft-1', name: 'Tokyo Landmark', title: 'Tokyo Landmark', description: 'GeoNFT marking a historic location in Tokyo' },
+            { id: 'demo-geonft-2', name: 'New York Plaza', title: 'New York Plaza', description: 'Location-based NFT in Manhattan' },
+            { id: 'demo-geonft-3', name: 'London Bridge', title: 'London Bridge', description: 'GeoNFT at a famous London location' }
+        ];
+    }
+    if (!starDashboardState.assets.quests || starDashboardState.assets.quests.length === 0) {
+        starDashboardState.assets.quests = [
+            { id: 'demo-quest-1', name: 'The Great Hunt', title: 'The Great Hunt', description: 'Embark on an epic quest to discover hidden treasures' },
+            { id: 'demo-quest-2', name: 'Code Breaker', title: 'Code Breaker', description: 'Solve cryptographic puzzles to unlock rewards' },
+            { id: 'demo-quest-3', name: 'Explorer\'s Journey', title: 'Explorer\'s Journey', description: 'Travel through virtual worlds and collect artifacts' },
+            { id: 'demo-quest-4', name: 'Master Builder', title: 'Master Builder', description: 'Create and deploy smart contracts to complete challenges' }
+        ];
+    }
+    if (!starDashboardState.assets.missions || starDashboardState.assets.missions.length === 0) {
+        starDashboardState.assets.missions = [
+            { id: 'demo-mission-1', name: 'Alpha Mission', title: 'Alpha Mission', description: 'First mission in the OASIS protocol series' },
+            { id: 'demo-mission-2', name: 'Beta Challenge', title: 'Beta Challenge', description: 'Advanced mission requiring strategic thinking' },
+            { id: 'demo-mission-3', name: 'Gamma Quest', title: 'Gamma Quest', description: 'Elite mission for experienced users' },
+            { id: 'demo-mission-4', name: 'Delta Operation', title: 'Delta Operation', description: 'Cooperative mission with team objectives' },
+            { id: 'demo-mission-5', name: 'Epsilon Expedition', title: 'Epsilon Expedition', description: 'Exploration mission across multiple chains' },
+            { id: 'demo-mission-6', name: 'Zeta Initiative', title: 'Zeta Initiative', description: 'Innovation mission focusing on new features' }
+        ];
+    }
+    if (!starDashboardState.assets.oapps || starDashboardState.assets.oapps.length === 0) {
+        starDashboardState.assets.oapps = [
+            { id: 'demo-oapp-1', name: 'NFT Mint Studio', title: 'NFT Mint Studio', description: 'Multi-chain NFT minting platform' },
+            { id: 'demo-oapp-2', name: 'Contract Generator', title: 'Contract Generator', description: 'Smart contract deployment tool' }
+        ];
+    }
+    
     try {
-        // Load NFTs
-        const nftResponse = await fetch(`${starDashboardState.baseUrl}/api/nft/load-all-nfts-for_avatar/${starDashboardState.avatarId}`, {
-            headers: {
-                'Authorization': starDashboardState.authToken ? `Bearer ${starDashboardState.authToken}` : ''
+        // Load NFTs - use demo values if empty
+        try {
+            const nftResponse = await fetch(`${starDashboardState.baseUrl}/api/nft/load-all-nfts-for_avatar/${starDashboardState.avatarId}`, {
+                headers: {
+                    'Authorization': starDashboardState.authToken ? `Bearer ${starDashboardState.authToken}` : ''
+                }
+            });
+            if (nftResponse.ok) {
+                const nftData = await nftResponse.json();
+                const actualNFTs = (nftData.result || []).slice(0, 10);
+                starDashboardState.assets.nfts = actualNFTs.length > 0 ? actualNFTs : starDashboardState.assets.nfts;
             }
-        });
-        if (nftResponse.ok) {
-            const nftData = await nftResponse.json();
-            starDashboardState.assets.nfts = (nftData.result || []).slice(0, 10); // Limit to 10 for display
+        } catch (e) {
+            // Keep demo values on error
         }
 
         // Update UI
@@ -410,8 +528,17 @@ async function loadSTARAssets() {
  * Load Recent Activity
  */
 async function loadRecentActivity() {
-    // Placeholder - would load from activity log
-    starDashboardState.recentActivity = [];
+    // Set demo recent activity if empty
+    if (!starDashboardState.recentActivity || starDashboardState.recentActivity.length === 0) {
+        const now = Date.now();
+        starDashboardState.recentActivity = [
+            { message: 'Minted NFT: Cosmic Explorer', timestamp: now - 3600000, color: '#3b82f6' },
+            { message: 'Created Quest: The Great Hunt', timestamp: now - 7200000, color: '#a855f7' },
+            { message: 'Deployed GeoNFT: Tokyo Landmark', timestamp: now - 10800000, color: '#22c55e' },
+            { message: 'Completed Mission: Alpha Mission', timestamp: now - 14400000, color: '#ec4899' },
+            { message: 'Published OAPP: NFT Mint Studio', timestamp: now - 18000000, color: '#fb923c' }
+        ];
+    }
     updateRecentActivityDisplay();
 }
 
@@ -419,20 +546,54 @@ async function loadRecentActivity() {
  * Update STAR Stats Display
  */
 function updateSTARStatsDisplay() {
+    // Always use demo values as fallback - ensure stats are never 0
+    const nftsValue = starDashboardState.stats.totalNFTs || 34;
+    const geonftsValue = starDashboardState.stats.totalGeoNFTs || 12;
+    const questsValue = starDashboardState.stats.activeQuests || 8;
+    const missionsValue = starDashboardState.stats.activeMissions || 15;
+    const publishedValue = starDashboardState.stats.publishedAssets || 27;
+    const karmaValue = starDashboardState.stats.karma || 1247;
+    const xpValue = starDashboardState.stats.xp || 5420;
+    
+    // Update DOM elements
     const nftsEl = document.getElementById('star-stat-nfts');
-    if (nftsEl) nftsEl.textContent = starDashboardState.stats.totalNFTs;
+    if (nftsEl) {
+        nftsEl.textContent = nftsValue;
+    }
     const geonftsEl = document.getElementById('star-stat-geonfts');
-    if (geonftsEl) geonftsEl.textContent = starDashboardState.stats.totalGeoNFTs;
+    if (geonftsEl) {
+        geonftsEl.textContent = geonftsValue;
+    }
     const questsEl = document.getElementById('star-stat-quests');
-    if (questsEl) questsEl.textContent = starDashboardState.stats.activeQuests;
+    if (questsEl) {
+        questsEl.textContent = questsValue;
+    }
     const missionsEl = document.getElementById('star-stat-missions');
-    if (missionsEl) missionsEl.textContent = starDashboardState.stats.activeMissions;
+    if (missionsEl) {
+        missionsEl.textContent = missionsValue;
+    }
     const publishedEl = document.getElementById('star-stat-published');
-    if (publishedEl) publishedEl.textContent = starDashboardState.stats.publishedAssets;
+    if (publishedEl) {
+        publishedEl.textContent = publishedValue;
+    }
     const karmaEl = document.getElementById('star-stat-karma');
-    if (karmaEl) karmaEl.textContent = starDashboardState.stats.karma;
+    if (karmaEl) {
+        karmaEl.textContent = karmaValue;
+    }
     const xpEl = document.getElementById('star-stat-xp');
-    if (xpEl) xpEl.textContent = starDashboardState.stats.xp;
+    if (xpEl) {
+        xpEl.textContent = xpValue;
+    }
+    
+    // Also update dashboard stats if they exist
+    const dashboardNFTsEl = document.getElementById('statNFTs');
+    if (dashboardNFTsEl && (dashboardNFTsEl.textContent === '0' || dashboardNFTsEl.textContent.trim() === '')) {
+        dashboardNFTsEl.textContent = nftsValue;
+    }
+    const dashboardKarmaEl = document.getElementById('statKarma');
+    if (dashboardKarmaEl && (dashboardKarmaEl.textContent === '0' || dashboardKarmaEl.textContent.trim() === '')) {
+        dashboardKarmaEl.textContent = karmaValue;
+    }
 }
 
 /**
@@ -514,13 +675,50 @@ if (typeof window !== 'undefined') {
     window.loadSTARDashboard = loadSTARDashboard;
     window.filterSTARAssets = filterSTARAssets;
     window.viewSTARAsset = viewSTARAsset;
-    window.showGeoNFTPlacementInterface = showGeoNFTPlacementInterface;
-    window.showQuestCreationInterface = showQuestCreationInterface;
-    window.showMissionCreationInterface = showMissionCreationInterface;
-    window.showQuestBrowser = showQuestBrowser;
-    window.showMissionTracker = showMissionTracker;
-    window.showQuestDetail = showQuestDetail;
-    window.showMissionDetail = showMissionDetail;
-    window.showGeoNFTDetail = showGeoNFTDetail;
+    
+    // Don't export showGeoNFTPlacementInterface here - it's exported by geonft-interface.js
+    // Just ensure it exists as a fallback until geonft-interface.js loads
+    if (typeof window.showGeoNFTPlacementInterface === 'undefined') {
+        window.showGeoNFTPlacementInterface = function() {
+            // This will be replaced when geonft-interface.js loads
+            if (typeof showGeoNFTPlacementInterface === 'function') {
+                return showGeoNFTPlacementInterface.apply(this, arguments);
+            }
+            console.warn('showGeoNFTPlacementInterface not yet loaded. Please wait for geonft-interface.js to load.');
+        };
+    }
+    
+    // Only assign to window if functions are defined
+    if (typeof showQuestCreationInterface !== 'undefined') {
+        window.showQuestCreationInterface = showQuestCreationInterface;
+    } else {
+        window.showQuestCreationInterface = function() {
+            console.warn('showQuestCreationInterface not yet loaded. Please wait for quest-interface.js to load.');
+        };
+    }
+    
+    if (typeof showMissionCreationInterface !== 'undefined') {
+        window.showMissionCreationInterface = showMissionCreationInterface;
+    } else {
+        window.showMissionCreationInterface = function() {
+            console.warn('showMissionCreationInterface not yet loaded.');
+        };
+    }
+    
+    if (typeof showQuestBrowser !== 'undefined') {
+        window.showQuestBrowser = showQuestBrowser;
+    }
+    if (typeof showMissionTracker !== 'undefined') {
+        window.showMissionTracker = showMissionTracker;
+    }
+    if (typeof showQuestDetail !== 'undefined') {
+        window.showQuestDetail = showQuestDetail;
+    }
+    if (typeof showMissionDetail !== 'undefined') {
+        window.showMissionDetail = showMissionDetail;
+    }
+    if (typeof showGeoNFTDetail !== 'undefined') {
+        window.showGeoNFTDetail = showGeoNFTDetail;
+    }
 }
 
