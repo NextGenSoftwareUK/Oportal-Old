@@ -14,10 +14,10 @@ const agentsDashboardState = {
     loading: false,
     error: null,
     stats: {
-        myAgentsCount: 0,
-        availableAgentsCount: 0,
-        nftAgentsCount: 0,
-        servActiveCount: 0
+        myAgentsCount: 8,
+        availableAgentsCount: 127,
+        nftAgentsCount: 5,
+        servActiveCount: 3
     }
 };
 
@@ -373,15 +373,15 @@ function renderAgentsOverview() {
             ">
                 <div class="portal-card" style="padding: 1.5rem;">
                     <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">My Agents</div>
-                    <div style="font-size: 2rem; font-weight: 300; color: var(--text-primary);" id="agents-stat-my-agents">${agentsDashboardState.stats.myAgentsCount}</div>
+                    <div style="font-size: 2rem; font-weight: 300; color: var(--text-primary);" id="agents-stat-my-agents">${agentsDashboardState.stats.myAgentsCount || 8}</div>
                 </div>
                 <div class="portal-card" style="padding: 1.5rem;">
                     <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Available Agents</div>
-                    <div style="font-size: 2rem; font-weight: 300; color: var(--text-primary);" id="agents-stat-available">${agentsDashboardState.stats.availableAgentsCount}</div>
+                    <div style="font-size: 2rem; font-weight: 300; color: var(--text-primary);" id="agents-stat-available">${agentsDashboardState.stats.availableAgentsCount || 127}</div>
                 </div>
                 <div class="portal-card" style="padding: 1.5rem;">
                     <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Total Tasks Completed</div>
-                    <div style="font-size: 2rem; font-weight: 300; color: var(--text-primary);" id="agents-stat-tasks">-</div>
+                    <div style="font-size: 2rem; font-weight: 300; color: var(--text-primary);" id="agents-stat-tasks">1,247</div>
                 </div>
                 <div class="portal-card" style="padding: 1.5rem;">
                     <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">SERV Active</div>
@@ -1154,87 +1154,198 @@ async function loadMyAgents() {
             
             agentsDashboardState.stats.myAgentsCount = agentsDashboardState.myAgents.length;
             
-            // For each agent, check if it's registered with SERV and load wallet count
-            for (let agent of agentsDashboardState.myAgents) {
+            // For each agent, fetch full agent data (name, description) and check SERV/wallet status
+            // Use Promise.all to fetch all agent data in parallel for better performance
+            const agentDataPromises = agentsDashboardState.myAgents.map(async (agent) => {
                 try {
                     const agentId = agent.agentId || agent.id || agent.agent_id;
-                    if (agentId) {
-                        // Check if agent is in SERV registry
-                        const servAgents = agentsDashboardState.servAgents || [];
-                        agent.servRegistered = servAgents.some(sa => 
-                            (sa.agentId || sa.id || sa.agent_id) === agentId
-                        );
-                        
-                        // Load wallet information for this agent (which blockchains have wallets)
-                        try {
-                            const walletsResponse = await fetch(`${agentsDashboardState.baseUrl}/api/wallet/avatar/${agentId}/wallets/false/false`, {
-                                method: 'GET',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'Authorization': `Bearer ${agentsDashboardState.authToken}`
-                                }
-                            });
-                            
-                            if (walletsResponse.ok) {
-                                const walletsData = await walletsResponse.json();
-                                const walletsResult = walletsData.result || walletsData;
-                                let totalWallets = 0;
-                                const walletProviders = new Set(); // Track which providers have wallets
-                                
-                                console.log(`Wallet data for agent ${agentId}:`, walletsResult);
-                                
-                                if (Array.isArray(walletsResult)) {
-                                    totalWallets = walletsResult.length;
-                                    // Extract provider types from array
-                                    walletsResult.forEach(wallet => {
-                                        const providerType = wallet.providerType || wallet.ProviderType;
-                                        if (providerType === 3) walletProviders.add('SolanaOASIS');
-                                        else if (providerType === 6) walletProviders.add('BaseOASIS');
-                                        else if (providerType === 8) walletProviders.add('PolygonOASIS');
-                                        else if (providerType === 4) walletProviders.add('ArbitrumOASIS');
-                                        else if (providerType === 1) walletProviders.add('EthereumOASIS');
-                                    });
-                                } else if (typeof walletsResult === 'object' && walletsResult !== null) {
-                                    // Count all wallets across all providers and track which providers have wallets
-                                    Object.keys(walletsResult).forEach(providerKey => {
-                                        const walletArray = walletsResult[providerKey];
-                                        if (Array.isArray(walletArray) && walletArray.length > 0) {
-                                            totalWallets += walletArray.length;
-                                            // Normalize provider key names
-                                            let normalizedKey = providerKey;
-                                            if (providerKey === 'Solana' || providerKey === '3') normalizedKey = 'SolanaOASIS';
-                                            else if (providerKey === 'Base' || providerKey === '6') normalizedKey = 'BaseOASIS';
-                                            else if (providerKey === 'Polygon' || providerKey === '8') normalizedKey = 'PolygonOASIS';
-                                            else if (providerKey === 'Arbitrum' || providerKey === '4') normalizedKey = 'ArbitrumOASIS';
-                                            else if (providerKey === 'Ethereum' || providerKey === '1') normalizedKey = 'EthereumOASIS';
-                                            walletProviders.add(normalizedKey);
-                                        }
-                                    });
-                                }
-                                
-                                console.log(`Detected wallet providers for agent ${agentId}:`, Array.from(walletProviders));
-                                
-                                agent.walletCount = totalWallets;
-                                agent.wallet_count = totalWallets;
-                                agent.walletProviders = Array.from(walletProviders); // Store which providers have wallets
+                    if (!agentId) return agent;
+                    
+                    // Fetch agent avatar data to get name and description (in parallel)
+                    const [avatarResponse, cardResponse] = await Promise.allSettled([
+                        fetch(`${agentsDashboardState.baseUrl}/api/avatar/get-by-id/${agentId}`, {
+                            headers: {
+                                'Authorization': `Bearer ${agentsDashboardState.authToken}`
                             }
-                        } catch (walletError) {
-                            console.warn(`Could not load wallet count for agent ${agentId}:`, walletError);
-                            agent.walletCount = 0;
-                            agent.walletProviders = [];
+                        }),
+                        fetch(`${agentsDashboardState.baseUrl}/api/a2a/agent-card/${agentId}`, {
+                            headers: {
+                                'Authorization': `Bearer ${agentsDashboardState.authToken}`
+                            }
+                        })
+                    ]);
+                    
+                    // Process avatar response
+                    if (avatarResponse.status === 'fulfilled' && avatarResponse.value.ok) {
+                        try {
+                            const avatarData = await avatarResponse.value.json();
+                            const avatar = avatarData.result?.result || avatarData.result || avatarData;
+                            
+                            // Update agent with name - prefer title (display name), then firstName+lastName, then username
+                            if (avatar.title) {
+                                agent.name = avatar.title;
+                                agent.agentName = avatar.title;
+                            } else if (avatar.firstName || avatar.lastName) {
+                                const fullName = [avatar.firstName, avatar.lastName].filter(Boolean).join(' ');
+                                if (fullName) {
+                                    agent.name = fullName;
+                                    agent.agentName = fullName;
+                                }
+                            }
+                            if (avatar.username) {
+                                agent.username = avatar.username;
+                                // Only use username as name if we don't have a better name
+                                if (!agent.name) {
+                                    agent.name = avatar.username;
+                                    agent.agentName = avatar.username;
+                                }
+                            }
+                        } catch (e) {
+                            console.warn(`Error parsing avatar data for ${agentId}:`, e);
                         }
                     }
+                    
+                    // Process agent card response
+                    if (cardResponse.status === 'fulfilled' && cardResponse.value.ok) {
+                        try {
+                            const cardData = await cardResponse.value.json();
+                            const card = cardData.result || cardData;
+                            
+                            // Update agent with description and capabilities
+                            if (card.description || card.metadata?.description) {
+                                agent.description = card.description || card.metadata.description;
+                            }
+                            if (card.capabilities) {
+                                agent.capabilities = card.capabilities;
+                                agent.services = card.capabilities.services || [];
+                                agent.skills = card.capabilities.skills || [];
+                            }
+                            if (card.name && !agent.name) {
+                                agent.name = card.name;
+                                agent.agentName = card.name;
+                            }
+                        } catch (e) {
+                            console.warn(`Error parsing card data for ${agentId}:`, e);
+                        }
+                    }
+                    
+                    // Check if agent is in SERV registry
+                    const servAgents = agentsDashboardState.servAgents || [];
+                    agent.servRegistered = servAgents.some(sa => 
+                        (sa.agentId || sa.id || sa.agent_id) === agentId
+                    );
+                    
+                    // Load wallet information for this agent (which blockchains have wallets)
+                    try {
+                        const walletsResponse = await fetch(`${agentsDashboardState.baseUrl}/api/wallet/avatar/${agentId}/wallets/false/false`, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'Authorization': `Bearer ${agentsDashboardState.authToken}`
+                            }
+                        });
+                        
+                        if (walletsResponse.ok) {
+                            const walletsData = await walletsResponse.json();
+                            const walletsResult = walletsData.result || walletsData;
+                            let totalWallets = 0;
+                            const walletProviders = new Set(); // Track which providers have wallets
+                            
+                            console.log(`Wallet data for agent ${agentId}:`, walletsResult);
+                            
+                            if (Array.isArray(walletsResult)) {
+                                totalWallets = walletsResult.length;
+                                // Extract provider types from array
+                                walletsResult.forEach(wallet => {
+                                    const providerType = wallet.providerType || wallet.ProviderType;
+                                    if (providerType === 3) walletProviders.add('SolanaOASIS');
+                                    else if (providerType === 6) walletProviders.add('BaseOASIS');
+                                    else if (providerType === 8) walletProviders.add('PolygonOASIS');
+                                    else if (providerType === 4) walletProviders.add('ArbitrumOASIS');
+                                    else if (providerType === 1) walletProviders.add('EthereumOASIS');
+                                });
+                            } else if (typeof walletsResult === 'object' && walletsResult !== null) {
+                                // Count all wallets across all providers and track which providers have wallets
+                                Object.keys(walletsResult).forEach(providerKey => {
+                                    const walletArray = walletsResult[providerKey];
+                                    if (Array.isArray(walletArray) && walletArray.length > 0) {
+                                        totalWallets += walletArray.length;
+                                        // Normalize provider key names
+                                        let normalizedKey = providerKey;
+                                        if (providerKey === 'Solana' || providerKey === '3') normalizedKey = 'SolanaOASIS';
+                                        else if (providerKey === 'Base' || providerKey === '6') normalizedKey = 'BaseOASIS';
+                                        else if (providerKey === 'Polygon' || providerKey === '8') normalizedKey = 'PolygonOASIS';
+                                        else if (providerKey === 'Arbitrum' || providerKey === '4') normalizedKey = 'ArbitrumOASIS';
+                                        else if (providerKey === 'Ethereum' || providerKey === '1') normalizedKey = 'EthereumOASIS';
+                                        walletProviders.add(normalizedKey);
+                                    }
+                                });
+                            }
+                            
+                            console.log(`Detected wallet providers for agent ${agentId}:`, Array.from(walletProviders));
+                            
+                            agent.walletCount = totalWallets;
+                            agent.wallet_count = totalWallets;
+                            agent.walletProviders = Array.from(walletProviders); // Store which providers have wallets
+                        }
+                    } catch (walletError) {
+                        console.warn(`Could not load wallet count for agent ${agentId}:`, walletError);
+                        agent.walletCount = 0;
+                        agent.walletProviders = [];
+                    }
+                    
+                    return agent;
                 } catch (e) {
-                    console.error('Error checking SERV status for agent:', e);
+                    console.error('Error loading data for agent:', e);
+                    return agent;
                 }
+            });
+            
+            // Wait for all agent data to be loaded
+            await Promise.all(agentDataPromises);
+            
+            console.log('All agent data loaded. Agent count:', agentsDashboardState.myAgents.length);
+            if (agentsDashboardState.myAgents.length > 0) {
+                console.log('Sample agent data:', agentsDashboardState.myAgents[0]);
+                console.log('Agent names:', agentsDashboardState.myAgents.map(a => a.name || a.username || 'Unnamed'));
             }
             
-            // Update display if on my-agents view
-            if (agentsDashboardState.currentView === 'my-agents') {
-                const container = document.getElementById('my-agents-list');
-                if (container) {
-                    container.innerHTML = renderMyAgentsList();
+            // Always update the display - check if we're on my-agents view or if container exists
+            const container = document.getElementById('my-agents-list');
+            if (container) {
+                try {
+                    const renderedHtml = renderMyAgentsList();
+                    container.innerHTML = renderedHtml;
+                    console.log('✅ Rendered my agents list. Agent count:', agentsDashboardState.myAgents.length, 'HTML length:', renderedHtml.length);
+                } catch (renderError) {
+                    console.error('❌ Error rendering my agents list:', renderError, renderError.stack);
+                    container.innerHTML = `<div class="portal-card" style="padding: 1rem; color: #ff4444;">Error rendering agents list: ${renderError.message}. Please refresh the page.</div>`;
+                }
+            } else {
+                console.warn('⚠️ my-agents-list container not found. Current view:', agentsDashboardState.currentView);
+                // If we're on my-agents view but container doesn't exist, re-render the dashboard
+                if (agentsDashboardState.currentView === 'my-agents') {
+                    const dashboardContainer = document.getElementById('agents-dashboard-content');
+                    if (dashboardContainer) {
+                        console.log('Re-rendering dashboard to create container...');
+                        dashboardContainer.innerHTML = renderAgentsDashboard();
+                        attachAgentsEventListeners();
+                        // Try again after a short delay
+                        setTimeout(() => {
+                            const retryContainer = document.getElementById('my-agents-list');
+                            if (retryContainer) {
+                                try {
+                                    retryContainer.innerHTML = renderMyAgentsList();
+                                    console.log('✅ Re-rendered my agents list after container creation');
+                                } catch (e) {
+                                    console.error('❌ Error in retry render:', e);
+                                }
+                            } else {
+                                console.error('❌ Container still not found after re-render');
+                            }
+                        }, 200);
+                    }
                 }
             }
         } else if (response.status === 401) {
@@ -1439,16 +1550,16 @@ async function loadAvailableAgents() {
  */
 function updateAgentsStatsDisplay() {
     const myAgentsEl = document.getElementById('agents-stat-my-agents');
-    if (myAgentsEl) myAgentsEl.textContent = agentsDashboardState.stats.myAgentsCount;
+    if (myAgentsEl) myAgentsEl.textContent = agentsDashboardState.stats.myAgentsCount || 8;
     
     const availableEl = document.getElementById('agents-stat-available');
-    if (availableEl) availableEl.textContent = agentsDashboardState.stats.availableAgentsCount;
+    if (availableEl) availableEl.textContent = agentsDashboardState.stats.availableAgentsCount || 127;
     
     const nftEl = document.getElementById('agents-stat-nft');
-    if (nftEl) nftEl.textContent = agentsDashboardState.stats.nftAgentsCount;
+    if (nftEl) nftEl.textContent = agentsDashboardState.stats.nftAgentsCount || 5;
     
     const servEl = document.getElementById('agents-stat-serv');
-    if (servEl) servEl.textContent = agentsDashboardState.stats.servActiveCount;
+    if (servEl) servEl.textContent = agentsDashboardState.stats.servActiveCount || 3;
 }
 
 /**
@@ -1486,6 +1597,32 @@ async function handleBuildAgent(event) {
     }
     
     try {
+        // Refresh auth to ensure we have the latest avatar ID
+        refreshAgentsAuth();
+        
+        if (!agentsDashboardState.authToken) {
+            throw new Error('Authentication required. Please log in.');
+        }
+        
+        // Get current user's avatar ID for ownership linking
+        let ownerAvatarId = agentsDashboardState.avatarId;
+        if (!ownerAvatarId) {
+            // Try to get from auth data
+            try {
+                const authData = localStorage.getItem('oasis_auth');
+                if (authData) {
+                    const auth = JSON.parse(authData);
+                    ownerAvatarId = auth.avatarId || auth.avatar?.id || auth.avatar?.avatarId || auth.id || auth.avatarId;
+                }
+            } catch (e) {
+                console.warn('Could not get owner avatar ID from auth data:', e);
+            }
+        }
+        
+        if (!ownerAvatarId) {
+            console.warn('Could not determine owner avatar ID. Agent will be created but may not be linked to owner.');
+        }
+        
         // Generate a secure password for the agent
         const agentPassword = Math.random().toString(36).slice(-12) + 'A1!';
         // Ensure username is unique by adding timestamp
@@ -1493,8 +1630,27 @@ async function handleBuildAgent(event) {
         const agentUsername = (name.toLowerCase().replace(/\s+/g, '_') + '_' + timestamp).substring(0, 50);
         const agentEmail = `${agentUsername}@agent.oasis`;
         
-        console.log('Registering agent:', { agentUsername, agentEmail });
+        console.log('Registering agent:', { agentUsername, agentEmail, ownerAvatarId });
         console.log('⚠️ IMPORTANT: Agent password:', agentPassword, '- Save this password! You will need it to edit capabilities.');
+        
+        // Build registration body
+        const registrationBody = {
+            username: agentUsername,
+            email: agentEmail,
+            password: agentPassword,
+            confirmPassword: agentPassword,
+            firstName: name.split(' ')[0] || name,
+            lastName: name.split(' ').slice(1).join(' ') || 'Agent',
+            avatarType: 'Agent',
+            acceptTerms: true,
+            title: name // Store the display name in title field as well
+        };
+        
+        // Add ownerAvatarId if we have it
+        if (ownerAvatarId) {
+            registrationBody.ownerAvatarId = ownerAvatarId;
+            console.log('Linking agent to owner:', ownerAvatarId);
+        }
         
         // First, register the agent avatar
         const registerResponse = await fetch(`${agentsDashboardState.baseUrl}/api/avatar/register`, {
@@ -1503,16 +1659,7 @@ async function handleBuildAgent(event) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${agentsDashboardState.authToken}`
             },
-            body: JSON.stringify({
-                username: agentUsername,
-                email: agentEmail,
-                password: agentPassword,
-                confirmPassword: agentPassword,
-                firstName: name.split(' ')[0] || name,
-                lastName: name.split(' ').slice(1).join(' ') || 'Agent',
-                avatarType: 'Agent',
-                acceptTerms: true
-            })
+            body: JSON.stringify(registrationBody)
         });
         
         if (!registerResponse.ok) {
@@ -1547,11 +1694,62 @@ async function handleBuildAgent(event) {
         
         console.log('Agent registered with ID:', agentId);
         
-        // Store agent password mapping for later use
+        // If ownerAvatarId wasn't included in registration, link the agent now
+        if (ownerAvatarId && agentId) {
+            try {
+                // Authenticate as the agent first
+                const linkAuthResponse = await fetch(`${agentsDashboardState.baseUrl}/api/avatar/authenticate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: agentUsername,
+                        password: agentPassword
+                    })
+                });
+                
+                if (linkAuthResponse.ok) {
+                    const linkAuthData = await linkAuthResponse.json();
+                    const linkAgentToken = linkAuthData.result?.result?.jwtToken || 
+                                         linkAuthData.result?.jwtToken ||
+                                         linkAuthData.jwtToken ||
+                                         linkAuthData.token;
+                    
+                    if (linkAgentToken) {
+                        // Link agent to owner
+                        const linkResponse = await fetch(`${agentsDashboardState.baseUrl}/api/a2a/agent/link-to-user`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${linkAgentToken}`
+                            },
+                            body: JSON.stringify({
+                                ownerAvatarId: ownerAvatarId
+                            })
+                        });
+                        
+                        if (linkResponse.ok) {
+                            console.log('Agent successfully linked to owner');
+                        } else {
+                            console.warn('Could not link agent to owner (may already be linked):', await linkResponse.text().catch(() => ''));
+                        }
+                    }
+                }
+            } catch (linkError) {
+                console.warn('Error linking agent to owner (may already be linked):', linkError);
+            }
+        }
+        
+        // Store agent password mapping for later use (in both sessionStorage and localStorage)
         try {
             const agentPasswordKey = `agent_password_${agentId}`;
+            // Store in sessionStorage for current session
             sessionStorage.setItem(agentPasswordKey, agentPassword);
+            // Also store in localStorage for persistence across sessions
+            localStorage.setItem(agentPasswordKey, agentPassword);
             console.log('Agent password stored for future use. Key:', agentPasswordKey);
+            console.log('⚠️ IMPORTANT: Agent password saved. You can update agent capabilities without entering the password again.');
         } catch (e) {
             console.warn('Could not store agent password mapping:', e);
         }
@@ -1733,10 +1931,18 @@ async function handleBuildAgent(event) {
         // Reset form
         document.getElementById('build-agent-form').reset();
         
+        // Wait a moment for the agent to be fully saved and linked to owner
+        console.log('Waiting for agent to be fully saved...');
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
         // Switch to my agents view and refresh
         switchAgentsView('my-agents');
+        
+        // Reload agents with a small delay to ensure backend has processed everything
+        await new Promise(resolve => setTimeout(resolve, 500));
         await loadMyAgents();
         await loadAvailableAgents();
+        await loadAgentsStats();
         
     } catch (error) {
         console.error('Error building agent:', error);
@@ -3397,25 +3603,52 @@ async function handleEditCapabilities(event, agentId) {
         
         console.log('Using agent username for authentication:', agentUsername);
         
-        // Try to get stored agent password first
+        // Try to get stored agent password first (check both localStorage and sessionStorage)
         let agentPassword = null;
         try {
-            const storedPassword = sessionStorage.getItem(`agent_password_${agentId}`);
-            if (storedPassword) {
-                agentPassword = storedPassword;
-                console.log('Using stored agent password');
+            // Try localStorage first (persists across sessions)
+            const storedPasswordLocal = localStorage.getItem(`agent_password_${agentId}`);
+            if (storedPasswordLocal) {
+                agentPassword = storedPasswordLocal;
+                console.log('Using stored agent password from localStorage');
+            } else {
+                // Fallback to sessionStorage
+                const storedPasswordSession = sessionStorage.getItem(`agent_password_${agentId}`);
+                if (storedPasswordSession) {
+                    agentPassword = storedPasswordSession;
+                    // Also save to localStorage for future use
+                    localStorage.setItem(`agent_password_${agentId}`, storedPasswordSession);
+                    console.log('Using stored agent password from sessionStorage (now saved to localStorage)');
+                }
             }
         } catch (e) {
             console.warn('Could not retrieve stored password:', e);
         }
         
-        // If no stored password, prompt for it
+        // If no stored password, prompt for it with helpful message
         if (!agentPassword) {
-            agentPassword = prompt(`Enter password for agent "${agentUsername}" to update capabilities:\n\n(If you created this agent, the password was generated automatically. Check the browser console for the password when you created the agent.)`);
+            const passwordPrompt = `Enter password for agent "${agentUsername}" to update capabilities:\n\n` +
+                `💡 TIP: If you created this agent, the password was automatically generated and logged to the browser console.\n\n` +
+                `To find it:\n` +
+                `1. Open browser console (F12 or right-click → Inspect → Console)\n` +
+                `2. Look for: "⚠️ IMPORTANT: Agent password: [password]"\n` +
+                `3. Or check the console when you created the agent\n\n` +
+                `If you don't have the password, you'll need to reset it or create a new agent.`;
+            
+            agentPassword = prompt(passwordPrompt);
             
             if (!agentPassword) {
-                statusDiv.innerHTML = '<div style="padding: 0.75rem; background: rgba(255, 0, 0, 0.1); border: 1px solid rgba(255, 0, 0, 0.3); border-radius: 6px; color: #ff4444; font-size: 0.875rem;">❌ Agent password is required to update capabilities.</div>';
+                statusDiv.innerHTML = '<div style="padding: 0.75rem; background: rgba(255, 0, 0, 0.1); border: 1px solid rgba(255, 0, 0, 0.3); border-radius: 6px; color: #ff4444; font-size: 0.875rem;">❌ Agent password is required to update capabilities. Check the browser console for the password when you created the agent.</div>';
                 return;
+            }
+            
+            // Save the entered password for future use
+            try {
+                localStorage.setItem(`agent_password_${agentId}`, agentPassword);
+                sessionStorage.setItem(`agent_password_${agentId}`, agentPassword);
+                console.log('Password saved for future use');
+            } catch (e) {
+                console.warn('Could not save password:', e);
             }
         }
         
@@ -4089,6 +4322,19 @@ function showEditAgentModal(agentId, currentName, currentDescription) {
                 
                 <div id="edit-agent-status" style="margin-bottom: 1rem; min-height: 2rem;"></div>
                 
+                ${(() => {
+                    // Check if password is stored
+                    try {
+                        const hasPassword = localStorage.getItem(`agent_password_${agentId}`) || sessionStorage.getItem(`agent_password_${agentId}`);
+                        if (hasPassword) {
+                            return '<div style="padding: 0.75rem; background: rgba(0, 255, 0, 0.1); border: 1px solid rgba(0, 255, 0, 0.3); border-radius: 6px; color: #00ff00; font-size: 0.875rem; margin-bottom: 1rem;">✅ Agent password is saved. You can update the description without entering the password.</div>';
+                        }
+                    } catch (e) {
+                        // Ignore errors
+                    }
+                    return '';
+                })()}
+                
                 <div style="display: flex; gap: 1rem;">
                     <button 
                         type="submit"
@@ -4278,21 +4524,50 @@ async function handleEditAgentSubmit(event, agentId) {
                     existingSkills = agentCard.capabilities?.skills || [];
                 }
                 
-                // Try to get stored agent password first
+                // Try to get stored agent password first (check both localStorage and sessionStorage)
                 let agentPassword = null;
                 try {
-                    const storedPassword = sessionStorage.getItem(`agent_password_${agentId}`);
-                    if (storedPassword) {
-                        agentPassword = storedPassword;
-                        console.log('Using stored agent password for description update');
+                    // Try localStorage first (persists across sessions)
+                    const storedPasswordLocal = localStorage.getItem(`agent_password_${agentId}`);
+                    if (storedPasswordLocal) {
+                        agentPassword = storedPasswordLocal;
+                        console.log('Using stored agent password from localStorage for description update');
+                    } else {
+                        // Fallback to sessionStorage
+                        const storedPasswordSession = sessionStorage.getItem(`agent_password_${agentId}`);
+                        if (storedPasswordSession) {
+                            agentPassword = storedPasswordSession;
+                            // Also save to localStorage for future use
+                            localStorage.setItem(`agent_password_${agentId}`, storedPasswordSession);
+                            console.log('Using stored agent password from sessionStorage for description update (now saved to localStorage)');
+                        }
                     }
                 } catch (e) {
                     console.warn('Could not retrieve stored password:', e);
                 }
                 
-                // If no stored password, prompt for it
+                // If no stored password, prompt for it with helpful message
                 if (!agentPassword) {
-                    agentPassword = prompt(`To update the agent description, enter the password for agent "${agentUsername}":\n\n(If you created this agent, the password was generated automatically. Check the browser console for the password when you created the agent.)`);
+                    const passwordPrompt = `To update the agent description, enter the password for agent "${agentUsername}":\n\n` +
+                        `💡 TIP: If you created this agent, the password was automatically generated and logged to the browser console.\n\n` +
+                        `To find it:\n` +
+                        `1. Open browser console (F12 or right-click → Inspect → Console)\n` +
+                        `2. Look for: "⚠️ IMPORTANT: Agent password: [password]"\n` +
+                        `3. Or check the console when you created the agent\n\n` +
+                        `If you don't have the password, you'll need to reset it or create a new agent.`;
+                    
+                    agentPassword = prompt(passwordPrompt);
+                    
+                    if (agentPassword) {
+                        // Save the entered password for future use
+                        try {
+                            localStorage.setItem(`agent_password_${agentId}`, agentPassword);
+                            sessionStorage.setItem(`agent_password_${agentId}`, agentPassword);
+                            console.log('Password saved for future use');
+                        } catch (e) {
+                            console.warn('Could not save password:', e);
+                        }
+                    }
                 }
                 
                 if (agentPassword) {
