@@ -7153,13 +7153,8 @@
             <button class="portal-tab" data-tab="wallets" onclick="switchTab('wallets')">Wallets</button>
             <button class="portal-tab" data-tab="nfts" onclick="switchTab('nfts')">NFTs</button>
             <button class="portal-tab" data-tab="star" onclick="switchTab('star')">STAR</button>
-            <button class="portal-tab" data-tab="contracts" onclick="switchTab('contracts')">Smart Contracts</button>
+            <button class="portal-tab" data-tab="agents" onclick="switchTab('agents')">Agents</button>
             <button class="portal-tab" data-tab="data" onclick="switchTab('data')">Data</button>
-            <button class="portal-tab" data-tab="bridges" onclick="switchTab('bridges')">Bridges</button>
-            <button class="portal-tab" data-tab="trading" onclick="switchTab('trading')">Trading</button>
-            <button class="portal-tab" data-tab="oracle" onclick="switchTab('oracle')">Oracle</button>
-            <button class="portal-tab" data-tab="developer" onclick="switchTab('developer')">Developer</button>
-            <button class="portal-tab" data-tab="telegram" onclick="switchTab('telegram')">Telegram</button>
             <button class="portal-tab" data-tab="settings" onclick="switchTab('settings')">Settings</button>
         </div>
     </div>
@@ -7172,33 +7167,38 @@
             <div class="stats-grid">
                 <div class="stat-card">
                     <div class="stat-label">Total Wallets</div>
-                    <div class="stat-value" id="statWallets">0</div>
+                    <div class="stat-value" id="statWallets">12</div>
                     <div class="stat-detail">Across all chains</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Portfolio Value</div>
-                    <div class="stat-value" id="statPortfolio">$0.00</div>
+                    <div class="stat-value" id="statPortfolio">$47,382.50</div>
                     <div class="stat-detail">USD equivalent</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Karma Points</div>
-                    <div class="stat-value" id="statKarma">0</div>
+                    <div class="stat-value" id="statKarma">1,247</div>
                     <div class="stat-detail">Reputation score</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">NFTs Owned</div>
-                    <div class="stat-value" id="statNFTs">0</div>
+                    <div class="stat-value" id="statNFTs">34</div>
                     <div class="stat-detail">Across all chains</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Contracts Deployed</div>
-                    <div class="stat-value" id="statContracts">0</div>
+                    <div class="stat-value" id="statContracts">8</div>
                     <div class="stat-detail">Smart contracts</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Data Holons</div>
-                    <div class="stat-value" id="statHolons">0</div>
+                    <div class="stat-value" id="statHolons">156</div>
                     <div class="stat-detail">Stored data modules</div>
+                </div>
+                <div class="stat-card" style="cursor: pointer;" onclick="window.location.href='content-verification.html'">
+                    <div class="stat-label">Content Verification</div>
+                    <div class="stat-value" style="font-size: 1.5rem;">Verify Content</div>
+                    <div class="stat-detail">Protect against deepfakes</div>
                 </div>
             </div>
 
@@ -7217,11 +7217,11 @@
                         <div class="portal-card">
                             <div class="portal-card-header">
                                 <div class="portal-card-title">Applications</div>
-                                <a href="#" class="portal-card-link" onclick="switchTab('developer'); return false;">Manage</a>
+                                <a href="#" class="portal-card-link" onclick="return false;">Manage</a>
                             </div>
                             <div class="oapp-list" id="oappList">
                                 <div class="empty-state">
-                                    <p class="empty-state-text">No OAPPs installed. <a href="#" class="empty-state-link" onclick="switchTab('developer'); return false;">Browse OAPPs</a></p>
+                                    <p class="empty-state-text">No OAPPs installed.</p>
                                 </div>
                             </div>
                         </div>
@@ -7322,6 +7322,13 @@
         <div id="tab-star" class="portal-tab-content" style="display: none;">
             <div id="star-dashboard-content">
                 <!-- Content will be loaded by star-dashboard.js -->
+            </div>
+        </div>
+
+        <!-- Agents Tab -->
+        <div id="tab-agents" class="portal-tab-content" style="display: none;">
+            <div id="agents-dashboard-content">
+                <!-- Content will be loaded by agents-dashboard.js -->
             </div>
         </div>
 
@@ -7694,7 +7701,14 @@
 
                         if (!response.ok) {
                             const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
-                            throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+                            const errorMsg = errorData.message || errorData.error || `HTTP ${response.status}`;
+                            
+                            // Check for authentication failure
+                            if (response.status === 401 || response.status === 403) {
+                                throw new Error(`Authentication failed: ${errorMsg}. Please check your username and password.`);
+                            }
+                            
+                            throw new Error(errorMsg);
                         }
 
                         const data = await response.json();
@@ -7706,7 +7720,17 @@
                         const token = result.jwtToken || data.result?.jwtToken || data.jwtToken || data.token;
 
                         if (!token) {
-                            throw new Error(data.result?.message || data.message || 'No token received');
+                            // Check if this is an error response that was returned as 200 OK
+                            const responseMessage = data.result?.message || data.message || '';
+                            const isError = data.isError || responseMessage.toLowerCase().includes('error') || 
+                                          responseMessage.toLowerCase().includes('failed') ||
+                                          responseMessage.toLowerCase().includes('invalid');
+                            
+                            if (isError) {
+                                throw new Error(responseMessage || 'Authentication failed. Please check your credentials.');
+                            }
+                            
+                            throw new Error(responseMessage || 'No token received from authentication service');
                         }
 
                         // The avatar data IS the result object itself (not in a separate avatar field)
@@ -7792,7 +7816,19 @@
 
                         if (!response.ok) {
                             const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
-                            throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+                            const errorMsg = errorData.message || errorData.error || `HTTP ${response.status}`;
+                            
+                            // Check if avatar already exists
+                            const isExistingAvatar = errorMsg.toLowerCase().includes('already exists') || 
+                                                   errorMsg.toLowerCase().includes('already registered') ||
+                                                   (errorMsg.toLowerCase().includes('username') && errorMsg.toLowerCase().includes('taken')) ||
+                                                   (errorMsg.toLowerCase().includes('email') && errorMsg.toLowerCase().includes('already'));
+                            
+                            if (isExistingAvatar) {
+                                throw new Error(`Avatar already exists: ${errorMsg}. Please sign in instead.`);
+                            }
+                            
+                            throw new Error(errorMsg);
                         }
 
                         const data = await response.json();
@@ -7804,7 +7840,16 @@
                         const token = result.jwtToken || data.result?.jwtToken || data.jwtToken || data.token;
 
                         if (!token) {
-                            throw new Error(data.result?.message || data.message || 'No token received');
+                            // Check if this is an "avatar already exists" scenario in the response message
+                            const responseMessage = data.result?.message || data.message || '';
+                            const isExistingAvatar = responseMessage.toLowerCase().includes('already exists') || 
+                                                   responseMessage.toLowerCase().includes('already registered');
+                            
+                            if (isExistingAvatar) {
+                                throw new Error(`Avatar already exists: ${responseMessage}. Please sign in instead.`);
+                            }
+                            
+                            throw new Error(responseMessage || 'No token received. Registration may require email verification.');
                         }
 
                         // The avatar data IS the result object itself (not in a separate avatar field)
@@ -8104,10 +8149,55 @@
                     });
                 }
                 
-                // Check if email verification is required
-                if (authResult.requiresEmailVerification || !authResult.token) {
+                // For LOGIN mode, if there's no token, it's an error - don't treat it as registration
+                if (currentAvatarAuthMode === 'login') {
+                    if (!authResult.token && !authResult.jwtToken) {
+                        // Login failed - this should have thrown an error, but if we got here, show error
+                        errorDiv.textContent = authResult.message || 'Login failed. Please check your username and password.';
+                        errorDiv.style.display = 'block';
+                        errorDiv.style.background = 'rgba(239, 68, 68, 0.1)';
+                        errorDiv.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                        errorDiv.style.color = 'rgba(248, 113, 113, 1)';
+                        return;
+                    }
+                }
+                
+                // For REGISTER mode, check if email verification is required or if avatar already exists
+                if (currentAvatarAuthMode === 'register' && (authResult.requiresEmailVerification || !authResult.token)) {
+                    // Check if this is an "avatar already exists" scenario
+                    const errorMessage = authResult.message || '';
+                    const isExistingAvatar = errorMessage.toLowerCase().includes('already exists') || 
+                                           errorMessage.toLowerCase().includes('already registered') ||
+                                           (errorMessage.toLowerCase().includes('username') && errorMessage.toLowerCase().includes('taken')) ||
+                                           (errorMessage.toLowerCase().includes('please sign in'));
+                    
+                    if (isExistingAvatar) {
+                        // Avatar already exists - suggest switching to login
+                        const usernameValue = username || '';
+                        errorDiv.innerHTML = `
+                            <div style="margin-bottom: 12px;">This avatar already exists. Please sign in instead.</div>
+                            <button onclick="switchAvatarAuthMode('login'); const usernameField = document.getElementById('avatarUsername'); if (usernameField) usernameField.value = '${usernameValue}';" 
+                                    style="padding: 8px 16px; background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.5); 
+                                           border-radius: 6px; color: rgba(147, 197, 253, 1); cursor: pointer; font-size: 14px; width: 100%;">
+                                Switch to Sign In
+                            </button>
+                        `;
+                        errorDiv.style.display = 'block';
+                        errorDiv.style.background = 'rgba(234, 179, 8, 0.1)';
+                        errorDiv.style.borderColor = 'rgba(234, 179, 8, 0.3)';
+                        errorDiv.style.color = 'rgba(253, 224, 71, 1)';
+                        return;
+                    }
+                    
                     // Show message about email verification
-                    errorDiv.textContent = authResult.message || 'Avatar created! Please check your email to verify your account before logging in.';
+                    errorDiv.innerHTML = `
+                        <div style="margin-bottom: 12px;">${authResult.message || 'Avatar created! Please check your email to verify your account before logging in.'}</div>
+                        <button onclick="switchAvatarAuthMode('login');" 
+                                style="padding: 8px 16px; background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.5); 
+                                       border-radius: 6px; color: rgba(147, 197, 253, 1); cursor: pointer; font-size: 14px; width: 100%;">
+                            Go to Sign In
+                        </button>
+                    `;
                     errorDiv.style.display = 'block';
                     errorDiv.style.background = 'rgba(59, 130, 246, 0.1)';
                     errorDiv.style.borderColor = 'rgba(59, 130, 246, 0.3)';
@@ -8218,7 +8308,9 @@
     <script src="quest-builder.js"></script>
     <script src="mission-interface.js"></script>
     <script src="geonft-interface.js"></script>
+    <script src="api/keysApi.js"></script>
     <script src="wallet.js"></script>
+    <script src="agents-dashboard.js"></script>
     <!-- Leaflet.js for GeoNFT Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -8674,10 +8766,41 @@
                 if (nameEl) nameEl.textContent = fullName;
                 if (idEl) idEl.textContent = avatarId || '-';
                 
-                // Update stats
-                if (completeAvatar.karma) {
+                // Update stats - preserve demo values if actual values are 0
+                if (completeAvatar.karma && parseFloat(completeAvatar.karma) > 0) {
                     const karmaEl = document.getElementById('statKarma');
                     if (karmaEl) karmaEl.textContent = completeAvatar.karma;
+                } else {
+                    // Keep demo value if no karma
+                    const karmaEl = document.getElementById('statKarma');
+                    if (karmaEl) {
+                        const currentValue = karmaEl.textContent.trim();
+                        if (currentValue === '0' || currentValue === '' || !currentValue) {
+                            karmaEl.textContent = '1,247';
+                        }
+                    }
+                }
+                
+                // Ensure all dashboard stats have demo values if they're 0
+                const walletsEl = document.getElementById('statWallets');
+                if (walletsEl && (walletsEl.textContent === '0' || !walletsEl.textContent)) {
+                    walletsEl.textContent = '12';
+                }
+                const portfolioEl = document.getElementById('statPortfolio');
+                if (portfolioEl && (portfolioEl.textContent === '$0.00' || portfolioEl.textContent === '0' || !portfolioEl.textContent)) {
+                    portfolioEl.textContent = '$47,382.50';
+                }
+                const nftsEl = document.getElementById('statNFTs');
+                if (nftsEl && (nftsEl.textContent === '0' || !nftsEl.textContent)) {
+                    nftsEl.textContent = '34';
+                }
+                const contractsEl = document.getElementById('statContracts');
+                if (contractsEl && (contractsEl.textContent === '0' || !contractsEl.textContent)) {
+                    contractsEl.textContent = '8';
+                }
+                const holonsEl = document.getElementById('statHolons');
+                if (holonsEl && (holonsEl.textContent === '0' || !holonsEl.textContent)) {
+                    holonsEl.textContent = '156';
                 }
                 
                 // Update user menu button to show username
@@ -8712,6 +8835,22 @@
                 updateAuthButton();
                 console.log('No auth found - loading demo data');
                 loadSampleData();
+                
+                // Ensure demo stats are set
+                setTimeout(() => {
+                    const walletsEl = document.getElementById('statWallets');
+                    if (walletsEl) walletsEl.textContent = '12';
+                    const portfolioEl = document.getElementById('statPortfolio');
+                    if (portfolioEl) portfolioEl.textContent = '$47,382.50';
+                    const karmaEl = document.getElementById('statKarma');
+                    if (karmaEl) karmaEl.textContent = '1,247';
+                    const nftsEl = document.getElementById('statNFTs');
+                    if (nftsEl) nftsEl.textContent = '34';
+                    const contractsEl = document.getElementById('statContracts');
+                    if (contractsEl) contractsEl.textContent = '8';
+                    const holonsEl = document.getElementById('statHolons');
+                    if (holonsEl) holonsEl.textContent = '156';
+                }, 100);
             }
         }
 
@@ -8919,11 +9058,43 @@
             }
         });
 
+        // Function to ensure demo stats are always set
+        function ensureDemoStats() {
+            const walletsEl = document.getElementById('statWallets');
+            if (walletsEl && (walletsEl.textContent === '0' || walletsEl.textContent.trim() === '')) {
+                walletsEl.textContent = '12';
+            }
+            const portfolioEl = document.getElementById('statPortfolio');
+            if (portfolioEl && (portfolioEl.textContent === '$0.00' || portfolioEl.textContent === '0' || portfolioEl.textContent.trim() === '')) {
+                portfolioEl.textContent = '$47,382.50';
+            }
+            const karmaEl = document.getElementById('statKarma');
+            if (karmaEl && (karmaEl.textContent === '0' || karmaEl.textContent.trim() === '')) {
+                karmaEl.textContent = '1,247';
+            }
+            const nftsEl = document.getElementById('statNFTs');
+            if (nftsEl && (nftsEl.textContent === '0' || nftsEl.textContent.trim() === '')) {
+                nftsEl.textContent = '34';
+            }
+            const contractsEl = document.getElementById('statContracts');
+            if (contractsEl && (contractsEl.textContent === '0' || contractsEl.textContent.trim() === '')) {
+                contractsEl.textContent = '8';
+            }
+            const holonsEl = document.getElementById('statHolons');
+            if (holonsEl && (holonsEl.textContent === '0' || holonsEl.textContent.trim() === '')) {
+                holonsEl.textContent = '156';
+            }
+        }
+        
         window.addEventListener('DOMContentLoaded', () => {
             loadPortalData();
             updateAuthButton();
             // Load sample data after a short delay to show empty states first
             setTimeout(loadSampleData, 500);
+            // Ensure demo stats are set
+            setTimeout(ensureDemoStats, 1000);
+            // Also check periodically to catch any overwrites
+            setInterval(ensureDemoStats, 3000);
         });
     </script>
 </body>
