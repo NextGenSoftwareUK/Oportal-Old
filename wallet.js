@@ -22,7 +22,7 @@ function getWalletAPIBaseURL() {
     const protocol = window.location.protocol;
     
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'https://localhost:5000';
+        return 'https://localhost:5004';  // Local API runs on HTTPS port 5004
     }
     
     if (protocol === 'https:') {
@@ -56,7 +56,10 @@ function initWalletModule() {
  */
 async function loadWalletDashboard() {
     const container = document.getElementById('tab-wallets');
-    if (!container) return;
+    if (!container) {
+        console.warn('Wallet tab container not found');
+        return;
+    }
 
     // Update container to include content area
     if (!container.querySelector('#wallet-content')) {
@@ -66,12 +69,31 @@ async function loadWalletDashboard() {
     }
 
     const contentDiv = container.querySelector('#wallet-content');
+    
+    // Always render the dashboard UI first
     contentDiv.innerHTML = renderWalletDashboard();
 
-    // Load data
-    await loadSupportedChains();
-    await loadWallets();
-    await loadPortfolioValue();
+    // Load data (these will update the UI as they complete)
+    try {
+        await loadSupportedChains();
+    } catch (error) {
+        console.error('Error loading supported chains:', error);
+        // Continue anyway - we'll show empty state
+    }
+    
+    try {
+        await loadWallets();
+    } catch (error) {
+        console.error('Error loading wallets:', error);
+        // Error handling is done in loadWallets, UI will show empty state
+    }
+    
+    try {
+        await loadPortfolioValue();
+    } catch (error) {
+        console.error('Error loading portfolio value:', error);
+        // Continue anyway - portfolio value is optional
+    }
 }
 
 /**
@@ -168,13 +190,16 @@ function renderWalletsList() {
                 margin-bottom: 1rem;
             ">Your Wallets</h3>
             <div id="wallets-list-container">
-                <div class="portal-card" style="padding: 2rem; text-align: center;">
+                <div class="portal-card" style="padding: 2rem; min-height: 200px;">
                     <div class="loading-spinner" style="display: none;" id="wallets-loading">
                         <div class="spinner"></div>
                         <p>Loading wallets...</p>
                     </div>
                     <div id="wallets-list-content">
-                        <p style="color: var(--text-secondary);">Loading wallets...</p>
+                        <div style="text-align: center; padding: 2rem;">
+                            <div style="font-size: 2rem; margin-bottom: 1rem;">🔐</div>
+                            <p style="color: var(--text-secondary);">Loading wallets...</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -227,7 +252,12 @@ async function loadSupportedChains() {
         console.log('Supported chains loaded:', walletState.supportedChains);
     } catch (error) {
         console.error('Error loading supported chains:', error);
-        walletState.error = error.message;
+        // Use default list if API fails
+        walletState.supportedChains = [
+            'Solana', 'Base', 'Polygon', 'Rootstock', 'Monad', 
+            'Arbitrum', 'Ethereum', 'Bitcoin', 'Zcash', 'Aztec'
+        ];
+        console.log('Using default supported chains list');
     }
 }
 
@@ -249,7 +279,8 @@ async function loadWallets() {
     walletState.loading = true;
 
     try {
-        const response = await fetch(`${walletState.baseUrl}/api/wallet/avatar/${walletState.avatarId}/wallets`, {
+        // API endpoint requires showOnlyDefault and decryptPrivateKeys parameters
+        const response = await fetch(`${walletState.baseUrl}/api/wallet/avatar/${walletState.avatarId}/wallets/false/false`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -279,16 +310,39 @@ async function loadWallets() {
     } catch (error) {
         console.error('Error loading wallets:', error);
         walletState.error = error.message;
+        
+        // Show empty state with error message, but still show the UI
+        walletState.wallets = {};
+        updateWalletsList();
+        updateWalletStats();
+        
+        // Show error notification but don't block the UI
         if (contentEl) {
-            contentEl.innerHTML = `
-                <div style="color: var(--error-color, #ff4444); padding: 1rem;">
-                    <p><strong>Error loading wallets:</strong></p>
-                    <p>${error.message}</p>
-                    <button class="portal-btn portal-btn-secondary" onclick="loadWallets()" style="margin-top: 1rem;">
-                        Retry
-                    </button>
-                </div>
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'wallet-error-notification';
+            errorDiv.style.cssText = `
+                background: rgba(255, 68, 68, 0.1);
+                border: 1px solid rgba(255, 68, 68, 0.3);
+                border-radius: 6px;
+                padding: 1rem;
+                margin-bottom: 1rem;
+                color: #ff4444;
             `;
+            errorDiv.innerHTML = `
+                <p style="margin: 0 0 0.5rem 0;"><strong>⚠️ Error loading wallets:</strong></p>
+                <p style="margin: 0 0 0.5rem 0; font-size: 0.875rem;">${error.message}</p>
+                <button class="portal-btn portal-btn-secondary" onclick="loadWallets()" style="margin-top: 0.5rem;">
+                    Retry
+                </button>
+            `;
+            
+            // Insert error at the top of the wallets list
+            const walletsContainer = document.getElementById('wallets-list-container');
+            if (walletsContainer && walletsContainer.firstChild) {
+                walletsContainer.insertBefore(errorDiv, walletsContainer.firstChild);
+            } else if (walletsContainer) {
+                walletsContainer.insertBefore(errorDiv, walletsContainer.firstChild);
+            }
         }
     } finally {
         walletState.loading = false;
@@ -307,14 +361,77 @@ function updateWalletsList() {
     const walletCount = Object.values(wallets).reduce((sum, list) => sum + (list?.length || 0), 0);
 
     if (walletCount === 0) {
+        // Define supported blockchains with their provider types and display names
+        const supportedBlockchains = [
+            { providerType: 'BaseOASIS', name: 'Base', domain: 'base.org' },
+            { providerType: 'SolanaOASIS', name: 'Solana', domain: 'solana.com' },
+            { providerType: 'PolygonOASIS', name: 'Polygon', domain: 'polygon.technology' },
+            { providerType: 'ArbitrumOASIS', name: 'Arbitrum', domain: 'arbitrum.io' },
+            { providerType: 'EthereumOASIS', name: 'Ethereum', domain: 'ethereum.org' }
+        ];
+        
         contentEl.innerHTML = `
-            <div style="text-align: center; padding: 2rem;">
-                <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-                    No wallets found. Create your first wallet to get started.
+            <div class="portal-card" style="padding: 3rem; text-align: center;">
+                <h3 style="
+                    font-size: 1.5rem;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin-bottom: 0.5rem;
+                ">No Wallets Yet</h3>
+                <p style="
+                    color: var(--text-secondary);
+                    margin-bottom: 2.5rem;
+                    max-width: 500px;
+                    margin-left: auto;
+                    margin-right: auto;
+                ">
+                    Click on a blockchain logo below to create your first wallet
                 </p>
-                <button class="portal-btn portal-btn-primary" onclick="showCreateWalletModal()">
-                    Create Wallet
-                </button>
+                <div style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                    gap: 1.5rem;
+                    max-width: 800px;
+                    margin: 0 auto;
+                ">
+                    ${supportedBlockchains.map(blockchain => `
+                        <button 
+                            onclick="createWalletForProvider('${blockchain.providerType}')"
+                            style="
+                                padding: 2rem 1.5rem;
+                                background: rgba(255, 255, 255, 0.03);
+                                border: 2px solid var(--border-color);
+                                border-radius: 12px;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                justify-content: center;
+                                gap: 1rem;
+                                min-height: 180px;
+                            "
+                            onmouseover="this.style.borderColor='var(--accent-color, #00d4ff)'; this.style.background='rgba(0, 212, 255, 0.1)'; this.style.transform='translateY(-4px)'"
+                            onmouseout="this.style.borderColor='var(--border-color)'; this.style.background='rgba(255, 255, 255, 0.03)'; this.style.transform='translateY(0)'"
+                        >
+                            <img 
+                                src="${getBrandfetchLogo(blockchain.domain)}" 
+                                alt="${blockchain.name} logo" 
+                                style="
+                                    width: 4rem; 
+                                    height: 4rem; 
+                                    object-fit: contain;
+                                    filter: brightness(1.1);
+                                "
+                            />
+                            <span style="
+                                font-size: 1rem;
+                                font-weight: 500;
+                                color: var(--text-primary);
+                            ">${blockchain.name}</span>
+                        </button>
+                    `).join('')}
+                </div>
             </div>
         `;
         return;
@@ -326,16 +443,22 @@ function updateWalletsList() {
     for (const [providerType, walletList] of Object.entries(wallets)) {
         if (!walletList || walletList.length === 0) continue;
 
+        const providerDisplayName = getProviderDisplayName(providerType);
+        const providerLogo = getProviderLogo(providerType);
+        
         html += `
             <div class="portal-card" style="padding: 1.5rem;">
-                <h4 style="
-                    font-size: 0.875rem;
-                    font-weight: 600;
-                    color: var(--text-primary);
-                    margin-bottom: 1rem;
-                    text-transform: uppercase;
-                    letter-spacing: 0.05em;
-                ">${providerType}</h4>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    ${providerLogo ? `<img src="${providerLogo}" alt="${providerDisplayName} logo" style="width: 1.5rem; height: 1.5rem; object-fit: contain;" />` : ''}
+                    <h4 style="
+                        font-size: 0.875rem;
+                        font-weight: 600;
+                        color: var(--text-primary);
+                        text-transform: uppercase;
+                        letter-spacing: 0.05em;
+                        margin: 0;
+                    ">${providerDisplayName}</h4>
+                </div>
                 <div style="display: grid; gap: 1rem;">
         `;
 
@@ -415,7 +538,8 @@ async function getWalletCount() {
     if (!walletState.avatarId) return 0;
     
     try {
-        const response = await fetch(`${walletState.baseUrl}/api/wallet/avatar/${walletState.avatarId}/wallets`, {
+        // API requires path parameters: /api/wallet/avatar/{id}/wallets/{showOnlyDefault}/{decryptPrivateKeys}
+        const response = await fetch(`${walletState.baseUrl}/api/wallet/avatar/${walletState.avatarId}/wallets/false/false`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -662,66 +786,738 @@ function renderWalletAnalytics(analytics) {
 }
 
 /**
- * Show Create Wallet Modal
+ * Show Create Wallet Modal (for Wallet Tab)
+ * This is the wallet-specific version that doesn't require agentId
  */
-function showCreateWalletModal() {
-    // Simple prompt for now - can be enhanced with a proper modal
-    const providerType = prompt('Enter provider type (e.g., Ethereum, Solana, Bitcoin):');
-    if (!providerType) return;
-
-    const name = prompt('Enter wallet name:');
-    if (!name) return;
-
-    createWallet(providerType, name);
-}
-
-/**
- * Create Wallet
- */
-async function createWallet(providerType, name, description = '') {
+function showCreateWalletModalForWallet() {
     if (!walletState.avatarId) {
         alert('Please log in to create a wallet');
         return;
     }
 
-    try {
-        // Map provider type string to ProviderType enum value
-        // This is a simplified mapping - adjust based on actual ProviderType enum
-        const providerTypeEnum = providerType.toUpperCase().replace(/\s+/g, '');
+    // Remove existing modal if any
+    const existingModal = document.getElementById('create-wallet-modal');
+    if (existingModal) {
+        existingModal.remove();
+    }
 
-        const response = await fetch(`${walletState.baseUrl}/api/wallet/avatar/${walletState.avatarId}/create-wallet`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'Authorization': `Bearer ${walletState.authToken}`
-            },
-            body: JSON.stringify({
-                name: name,
-                description: description,
-                walletProviderType: providerTypeEnum,
-                generateKeyPair: true,
-                isDefaultWallet: false
-            })
+    // Create modal
+    const modal = document.createElement('div');
+    modal.id = 'create-wallet-modal';
+    modal.className = 'wallet-modal-overlay';
+    modal.setAttribute('data-avatar-id', walletState.avatarId);
+    document.body.appendChild(modal);
+
+    modal.innerHTML = renderCreateWalletModal();
+    modal.style.display = 'flex';
+
+    // Attach event listeners
+    attachCreateWalletModalListeners();
+}
+
+/**
+ * Alias for backward compatibility
+ */
+function showCreateWalletModal() {
+    return showCreateWalletModalForWallet();
+}
+
+/**
+ * Render Create Wallet Modal
+ */
+function renderCreateWalletModal() {
+    return `
+        <div class="wallet-modal-content">
+            <div class="wallet-modal-header">
+                <h2>Create Multi-Chain Wallet</h2>
+                <button class="wallet-modal-close" onclick="closeCreateWalletModal()">&times;</button>
+            </div>
+            
+            <div class="wallet-modal-body">
+                ${renderWalletMethodSelection({})}
+                <div id="create-wallet-status" style="margin-top: 1.5rem; min-height: 2rem;"></div>
+            </div>
+            
+            <div class="wallet-modal-footer">
+                <button class="portal-btn portal-btn-secondary" onclick="closeCreateWalletModal()">Cancel</button>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Get logo URL from Brandfetch API
+ * @param {string} domain - Domain name (e.g., 'apple.com', 'base.org')
+ * @returns {string} Logo URL
+ */
+function getBrandfetchLogo(domain) {
+    if (!domain) return null;
+    // Clean domain - remove protocol, www, etc.
+    const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].toLowerCase();
+    return `https://cdn.brandfetch.io/${cleanDomain}?c=1ida8ggQZDf64bgCqxt`;
+}
+
+/**
+ * Get provider logo URL (uses Brandfetch)
+ */
+function getProviderLogo(providerType) {
+    // Map provider types to Brandfetch domains
+    const domainMap = {
+        'SolanaOASIS': 'solana.com',
+        'Solana': 'solana.com',
+        'BaseOASIS': 'base.org',
+        'Base': 'base.org',
+        'PolygonOASIS': 'polygon.technology',
+        'Polygon': 'polygon.technology',
+        'ArbitrumOASIS': 'arbitrum.io',
+        'Arbitrum': 'arbitrum.io',
+        'EthereumOASIS': 'ethereum.org',
+        'Ethereum': 'ethereum.org',
+        'RootstockOASIS': 'rootstock.io',
+        'Rootstock': 'rootstock.io',
+        'MonadOASIS': 'monad.xyz',
+        'Monad': 'monad.xyz'
+    };
+    
+    const domain = domainMap[providerType];
+    if (domain) {
+        return getBrandfetchLogo(domain);
+    }
+    
+    // Fallback to Ethereum logo
+    return getBrandfetchLogo('ethereum.org');
+}
+
+/**
+ * Get provider display name
+ */
+function getProviderDisplayName(providerType) {
+    const nameMap = {
+        'SolanaOASIS': 'Solana',
+        'BaseOASIS': 'Base',
+        'PolygonOASIS': 'Polygon',
+        'ArbitrumOASIS': 'Arbitrum',
+        'EthereumOASIS': 'Ethereum',
+        'RootstockOASIS': 'Rootstock',
+        'MonadOASIS': 'Monad'
+    };
+    return nameMap[providerType] || providerType;
+}
+
+/**
+ * Render Wallet Method Selection with Provider Buttons
+ */
+function renderWalletMethodSelection(state) {
+    const providers = [
+        { value: 'SolanaOASIS', label: 'Solana', numeric: 3 },
+        { value: 'BaseOASIS', label: 'Base', numeric: 6 },
+        { value: 'PolygonOASIS', label: 'Polygon', numeric: 8 },
+        { value: 'ArbitrumOASIS', label: 'Arbitrum', numeric: 4 },
+        { value: 'EthereumOASIS', label: 'Ethereum', numeric: 1 },
+        { value: 'RootstockOASIS', label: 'Rootstock', numeric: 25 },
+        { value: 'MonadOASIS', label: 'Monad', numeric: 42 }
+    ];
+
+    return `
+        <div class="wallet-method-selection">
+            <p class="wallet-modal-description" style="text-align: center; margin-bottom: 1.5rem;">
+                Select which blockchain wallet(s) to create:
+            </p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                ${providers.map(provider => `
+                    <button 
+                        onclick="createWalletForProvider('${provider.value}')"
+                        class="portal-btn"
+                        style="
+                            width: 100%;
+                            padding: 1rem;
+                            font-size: 0.875rem;
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 0.5rem;
+                            min-height: 100px;
+                        "
+                    >
+                        <img 
+                            src="${getProviderLogo(provider.value)}" 
+                            alt="${provider.label} logo" 
+                            style="width: 2rem; height: 2rem; object-fit: contain;"
+                            onerror="this.style.display='none'"
+                        />
+                        <span>${provider.label}</span>
+                    </button>
+                `).join('')}
+            </div>
+            
+            <button 
+                onclick="createWalletForProvider('ALL')"
+                class="portal-btn"
+                style="
+                    width: 100%;
+                    padding: 1rem;
+                    font-size: 1rem;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 0.75rem;
+                    background: linear-gradient(135deg, rgba(0, 82, 204, 0.2), rgba(156, 39, 176, 0.2));
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    margin-top: 1rem;
+                "
+            >
+                <img src="${getBrandfetchLogo('base.org')}" alt="Base" style="width: 1.25rem; height: 1.25rem; object-fit: contain;" />
+                <img src="${getBrandfetchLogo('solana.com')}" alt="Solana" style="width: 1.25rem; height: 1.25rem; object-fit: contain;" />
+                <img src="${getBrandfetchLogo('polygon.technology')}" alt="Polygon" style="width: 1.25rem; height: 1.25rem; object-fit: contain;" />
+                <span>✨</span>
+                <span>Create ALL Wallets</span>
+            </button>
+            
+            <div id="create-wallet-status" style="margin-top: 1.5rem; min-height: 2rem;"></div>
+        </div>
+    `;
+}
+
+/**
+ * Render Wallet Generate Step
+ */
+function renderWalletGenerateStep(state) {
+    const providerName = getProviderDisplayName(state.providerType);
+    
+    return `
+        <div class="wallet-generate-step">
+            <h3>Generate Keypair for ${providerName}</h3>
+            <p class="wallet-modal-description">Click the button below to generate a new keypair. Your keys will be displayed for you to save.</p>
+            
+            ${state.publicKey ? renderGeneratedKeys(state) : ''}
+            
+            <div class="wallet-action-buttons">
+                ${!state.publicKey ? `
+                    <button class="portal-btn portal-btn-primary" onclick="generateWalletKeypair()" ${state.isLoading ? 'disabled' : ''}>
+                        ${state.isLoading ? 'Generating...' : 'Generate Keypair'}
+                    </button>
+                ` : `
+                    <button class="portal-btn portal-btn-primary" onclick="createWalletFromKeys()" ${state.isLoading ? 'disabled' : ''}>
+                        ${state.isLoading ? 'Creating Wallet...' : 'Create Wallet'}
+                    </button>
+                `}
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Render Wallet Import Step
+ */
+function renderWalletImportStep(state) {
+    const providerName = getProviderDisplayName(state.providerType);
+    
+    return `
+        <div class="wallet-import-step">
+            <h3>Import Keys for ${providerName}</h3>
+            <p class="wallet-modal-description">Enter your existing private and public keys to link them to your avatar.</p>
+            
+            <div class="wallet-form-group">
+                <label class="wallet-form-label">Public Key *</label>
+                <input 
+                    type="text" 
+                    id="wallet-import-public-key" 
+                    class="wallet-form-input" 
+                    placeholder="Enter public key"
+                    value="${state.publicKey || ''}"
+                    onchange="updateWalletFormField('publicKey', this.value)"
+                />
+            </div>
+            
+            <div class="wallet-form-group">
+                <label class="wallet-form-label">Private Key *</label>
+                <div class="wallet-form-input-group">
+                    <input 
+                        type="${state.showPrivateKey ? 'text' : 'password'}" 
+                        id="wallet-import-private-key" 
+                        class="wallet-form-input" 
+                        placeholder="Enter private key"
+                        value="${state.privateKey || ''}"
+                        onchange="updateWalletFormField('privateKey', this.value)"
+                    />
+                    <button class="wallet-form-toggle" onclick="togglePrivateKeyVisibility()">
+                        ${state.showPrivateKey ? '👁️' : '👁️‍🗨️'}
+                    </button>
+                </div>
+            </div>
+            
+            <div class="wallet-form-group">
+                <label class="wallet-form-label">Wallet Address (Optional)</label>
+                <input 
+                    type="text" 
+                    id="wallet-import-address" 
+                    class="wallet-form-input" 
+                    placeholder="Enter wallet address (optional)"
+                    value="${state.walletAddress || ''}"
+                    onchange="updateWalletFormField('walletAddress', this.value)"
+                />
+                <small class="wallet-form-help">Leave empty to use public key as address</small>
+            </div>
+            
+            <div class="wallet-action-buttons">
+                <button class="portal-btn portal-btn-primary" onclick="createWalletFromKeys()" ${state.isLoading ? 'disabled' : ''}>
+                    ${state.isLoading ? 'Creating Wallet...' : 'Create Wallet'}
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Render Generated Keys Display
+ */
+function renderGeneratedKeys(state) {
+    return `
+        <div class="wallet-generated-keys">
+            <div class="wallet-key-display">
+                <label class="wallet-key-label">Public Key</label>
+                <div class="wallet-key-value">
+                    <code>${state.publicKey}</code>
+                    <button class="wallet-key-copy" onclick="copyToClipboard('${state.publicKey}', 'public')">📋</button>
+                </div>
+            </div>
+            
+            <div class="wallet-key-display">
+                <label class="wallet-key-label">Private Key</label>
+                <div class="wallet-key-value">
+                    <code>${state.showPrivateKey ? state.privateKey : '•'.repeat(64)}</code>
+                    <div class="wallet-key-actions">
+                        <button class="wallet-key-copy" onclick="copyToClipboard('${state.privateKey}', 'private')">📋</button>
+                        <button class="wallet-key-toggle" onclick="togglePrivateKeyVisibility()">
+                            ${state.showPrivateKey ? '👁️ Hide' : '👁️ Show'}
+                        </button>
+                    </div>
+                </div>
+                <small class="wallet-key-warning">⚠️ Save this private key securely. You won't be able to see it again!</small>
+            </div>
+            
+            ${state.walletAddress ? `
+                <div class="wallet-key-display">
+                    <label class="wallet-key-label">Wallet Address</label>
+                    <div class="wallet-key-value">
+                        <code>${state.walletAddress}</code>
+                        <button class="wallet-key-copy" onclick="copyToClipboard('${state.walletAddress}', 'address')">📋</button>
+                    </div>
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
+
+/**
+ * Attach Create Wallet Modal Listeners
+ */
+function attachCreateWalletModalListeners() {
+    // Close on overlay click
+    const modal = document.getElementById('create-wallet-modal');
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeCreateWalletModal();
+            }
+        });
+    }
+}
+
+/**
+ * Close Create Wallet Modal
+ */
+function closeCreateWalletModal() {
+    const modal = document.getElementById('create-wallet-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+    walletState.createWalletModal = null;
+}
+
+/**
+ * Select Wallet Method
+ */
+function selectWalletMethod(method) {
+    if (!walletState.createWalletModal) {
+        walletState.createWalletModal = { step: 'method', providerType: 'SolanaOASIS' };
+    }
+    walletState.createWalletModal.step = method;
+    walletState.createWalletModal.error = null;
+    updateCreateWalletModal();
+}
+
+/**
+ * Go Back to Method Selection
+ */
+function goBackToMethodSelection() {
+    if (walletState.createWalletModal) {
+        walletState.createWalletModal.step = 'method';
+        walletState.createWalletModal.error = null;
+        updateCreateWalletModal();
+    }
+}
+
+/**
+ * Update Wallet Provider Type
+ */
+function updateWalletProviderType(providerType) {
+    if (walletState.createWalletModal) {
+        walletState.createWalletModal.providerType = providerType;
+    }
+}
+
+/**
+ * Update Wallet Form Field
+ */
+function updateWalletFormField(field, value) {
+    if (walletState.createWalletModal) {
+        walletState.createWalletModal[field] = value;
+    }
+}
+
+/**
+ * Toggle Private Key Visibility
+ */
+function togglePrivateKeyVisibility() {
+    if (walletState.createWalletModal) {
+        walletState.createWalletModal.showPrivateKey = !walletState.createWalletModal.showPrivateKey;
+        updateCreateWalletModal();
+    }
+}
+
+/**
+ * Copy to Clipboard
+ */
+async function copyToClipboard(text, type) {
+    try {
+        await navigator.clipboard.writeText(text);
+        // Show temporary feedback
+        const buttons = document.querySelectorAll('.wallet-key-copy');
+        buttons.forEach(button => {
+            if (button.textContent.includes('📋')) {
+                const originalText = button.textContent;
+                button.textContent = '✓ Copied';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            }
+        });
+    } catch (error) {
+        alert('Failed to copy to clipboard');
+    }
+}
+
+/**
+ * Update Create Wallet Modal
+ */
+function updateCreateWalletModal() {
+    const modal = document.getElementById('create-wallet-modal');
+    if (modal) {
+        modal.innerHTML = renderCreateWalletModal();
+        attachCreateWalletModalListeners();
+    }
+}
+
+/**
+ * Generate Wallet Keypair
+ */
+async function generateWalletKeypair() {
+    if (!walletState.createWalletModal || !walletState.avatarId) {
+        return;
+    }
+
+    // Check if keysAPI is available
+    if (typeof keysAPI === 'undefined') {
+        alert('Keys API not loaded. Please refresh the page.');
+        return;
+    }
+
+    const state = walletState.createWalletModal;
+    state.isLoading = true;
+    state.error = null;
+    updateCreateWalletModal();
+
+    try {
+        // Step 1: Register and activate provider (optional - provider might already be registered)
+        // Note: zypherpunk doesn't do this, but it's good practice per the guide
+        try {
+            const providerResult = await keysAPI.registerAndActivateProvider(state.providerType);
+            if (providerResult.isError) {
+                console.warn('Provider registration/activation warning:', providerResult.message);
+                // Continue anyway - provider might already be registered
+            }
+        } catch (providerError) {
+            console.warn('Provider registration/activation failed (continuing anyway):', providerError);
+            // Continue - provider might already be registered
+        }
+
+        // Step 2: Generate keypair
+        const keypairResult = await keysAPI.generateKeypair(state.providerType);
+        
+        if (keypairResult.isError) {
+            throw new Error(keypairResult.message || 'Failed to generate keypair');
+        }
+
+        if (keypairResult.result) {
+            state.privateKey = keypairResult.result.privateKey || '';
+            state.publicKey = keypairResult.result.publicKey || '';
+            state.walletAddress = keypairResult.result.walletAddress || 
+                                  keypairResult.result.walletAddressLegacy || 
+                                  state.publicKey;
+        }
+
+    } catch (error) {
+        state.error = error.message || 'Failed to generate keypair';
+        console.error('Error generating keypair:', error);
+    } finally {
+        state.isLoading = false;
+        updateCreateWalletModal();
+    }
+}
+
+/**
+ * Create Wallet for Provider (called from provider buttons)
+ */
+async function createWalletForProvider(providerType) {
+    if (!walletState.avatarId) {
+        alert('Please log in to create a wallet');
+        return;
+    }
+
+    // Check if we're in a modal or need to create a status div
+    let statusDiv = document.getElementById('create-wallet-status');
+    const walletsContent = document.getElementById('wallets-list-content');
+    
+    // If no status div exists (clicked from blockchain logos), create one in the wallets list
+    if (!statusDiv && walletsContent) {
+        const statusContainer = document.createElement('div');
+        statusContainer.id = 'create-wallet-status';
+        statusContainer.style.cssText = `
+            margin: 1rem 0;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+        `;
+        walletsContent.insertBefore(statusContainer, walletsContent.firstChild);
+        statusDiv = statusContainer;
+    }
+    
+    if (!statusDiv) {
+        // Fallback: open the modal
+        showCreateWalletModal();
+        // Wait a bit for modal to render, then call again
+        setTimeout(() => {
+            const modalStatusDiv = document.getElementById('create-wallet-status');
+            if (modalStatusDiv) {
+                createWalletForProviderInternal(providerType, modalStatusDiv);
+            }
+        }, 100);
+        return;
+    }
+    
+    createWalletForProviderInternal(providerType, statusDiv);
+}
+
+/**
+ * Internal function to create wallet for provider
+ */
+async function createWalletForProviderInternal(providerType, statusDiv) {
+
+    const providers = providerType === 'ALL' 
+        ? ['BaseOASIS', 'SolanaOASIS', 'PolygonOASIS', 'ArbitrumOASIS', 'EthereumOASIS']
+        : [providerType];
+    
+    let successCount = 0;
+    let errorCount = 0;
+    const results = [];
+
+    statusDiv.innerHTML = '<p style="color: var(--text-secondary);">Creating wallet(s)...</p>';
+
+    for (const provider of providers) {
+        try {
+            statusDiv.innerHTML = `<p style="color: var(--text-secondary);">Creating ${getProviderDisplayName(provider)} wallet...</p>`;
+
+            // Step 1: Register and activate provider
+            const providerNums = {
+                'SolanaOASIS': 3,
+                'BaseOASIS': 6,
+                'PolygonOASIS': 8,
+                'ArbitrumOASIS': 4,
+                'EthereumOASIS': 1,
+                'RootstockOASIS': 25,
+                'MonadOASIS': 42
+            };
+            const providerNum = providerNums[provider] || 3;
+
+            try {
+                await keysAPI.registerProvider(providerNum);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                await keysAPI.activateProvider(providerNum);
+            } catch (providerError) {
+                console.warn(`Provider registration/activation warning for ${provider}:`, providerError);
+                // Continue anyway - provider might already be registered
+            }
+
+            // Step 2: Generate keypair
+            const keypairResult = await keysAPI.generateKeypair(provider);
+            
+            if (keypairResult.isError || !keypairResult.result) {
+                throw new Error(keypairResult.message || `Failed to generate keypair for ${provider}`);
+            }
+
+            const { privateKey, publicKey, walletAddress } = keypairResult.result;
+            const finalWalletAddress = walletAddress || keypairResult.result.walletAddressLegacy || publicKey;
+
+            // Step 3: Link keys (this handles the correct order: public first, then private)
+            const linkResult = await keysAPI.linkKeys({
+                avatarId: walletState.avatarId,
+                providerType: provider,
+                privateKey: privateKey,
+                publicKey: publicKey,
+                walletAddress: finalWalletAddress
+            });
+
+            if (linkResult.isError) {
+                throw new Error(linkResult.message || `Failed to link keys for ${provider}`);
+            }
+
+            successCount++;
+            results.push({ provider, success: true, walletId: linkResult.result?.walletId });
+
+        } catch (error) {
+            errorCount++;
+            results.push({ provider, success: false, error: error.message });
+            console.error(`Error creating ${provider} wallet:`, error);
+        }
+    }
+
+    // Show results
+    const isInModal = document.getElementById('create-wallet-modal') !== null;
+    
+    if (successCount > 0) {
+        statusDiv.innerHTML = `
+            <div style="color: #4ade80; margin-bottom: 0.5rem;">
+                ✅ Successfully created ${successCount} wallet(s)!
+            </div>
+            ${errorCount > 0 ? `<div style="color: #ff4444; font-size: 0.875rem;">⚠️ ${errorCount} wallet(s) failed to create</div>` : ''}
+            <button 
+                class="portal-btn portal-btn-primary" 
+                onclick="${isInModal ? 'closeCreateWalletModal(); ' : ''}loadWallets();"
+                style="margin-top: 1rem; width: 100%;"
+            >
+                ${isInModal ? 'Close & ' : ''}Refresh
+            </button>
+        `;
+        
+        // Auto-refresh wallets after a short delay
+        setTimeout(() => {
+            loadWallets();
+        }, 1000);
+    } else {
+        statusDiv.innerHTML = `
+            <div style="color: #ff4444; margin-bottom: 0.5rem;">
+                ❌ Failed to create wallet(s)
+            </div>
+            <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                ${results.map(r => `${getProviderDisplayName(r.provider)}: ${r.error || 'Unknown error'}`).join('<br>')}
+            </div>
+            <button 
+                class="portal-btn portal-btn-secondary" 
+                onclick="document.getElementById('create-wallet-status').innerHTML = '';"
+                style="margin-top: 1rem; width: 100%;"
+            >
+                Try Again
+            </button>
+        `;
+    }
+}
+
+/**
+ * Create Wallet From Keys
+ */
+async function createWalletFromKeys() {
+    if (!walletState.createWalletModal || !walletState.avatarId) {
+        return;
+    }
+
+    // Check if keysAPI is available
+    if (typeof keysAPI === 'undefined') {
+        alert('Keys API not loaded. Please refresh the page.');
+        return;
+    }
+
+    const state = walletState.createWalletModal;
+    
+    // Validate required fields
+    if (!state.publicKey || !state.publicKey.trim()) {
+        state.error = 'Public key is required';
+        updateCreateWalletModal();
+        return;
+    }
+
+    if (!state.privateKey || !state.privateKey.trim()) {
+        state.error = 'Private key is required';
+        updateCreateWalletModal();
+        return;
+    }
+
+    state.isLoading = true;
+    state.error = null;
+    updateCreateWalletModal();
+
+    try {
+        // Step 1: Register and activate provider (optional - provider might already be registered)
+        // Note: zypherpunk doesn't do this, but it's good practice per the guide
+        try {
+            const providerResult = await keysAPI.registerAndActivateProvider(state.providerType);
+            if (providerResult.isError) {
+                console.warn('Provider registration/activation warning:', providerResult.message);
+                // Continue anyway - provider might already be registered
+            }
+        } catch (providerError) {
+            console.warn('Provider registration/activation failed (continuing anyway):', providerError);
+            // Continue - provider might already be registered
+        }
+
+        // Step 2: Link keys (this handles the correct order: public first for Solana/EVM, then private)
+        const linkResult = await keysAPI.linkKeys({
+            avatarId: walletState.avatarId,
+            providerType: state.providerType,
+            privateKey: state.privateKey.trim(),
+            publicKey: state.publicKey.trim(),
+            walletAddress: state.walletAddress.trim() || undefined
         });
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
-            throw new Error(errorData.message || errorData.error || `Failed to create wallet: ${response.status}`);
+        if (linkResult.isError) {
+            throw new Error(linkResult.message || 'Failed to create wallet');
         }
 
-        const result = await response.json();
-        if (result.isError) {
-            throw new Error(result.message || 'Failed to create wallet');
-        }
-
+        // Success!
         alert('Wallet created successfully!');
+        closeCreateWalletModal();
         await loadWallets();
 
     } catch (error) {
+        state.error = error.message || 'Failed to create wallet';
         console.error('Error creating wallet:', error);
-        alert(`Error creating wallet: ${error.message}`);
+    } finally {
+        state.isLoading = false;
+        updateCreateWalletModal();
     }
+}
+
+/**
+ * Create Wallet (Legacy method - kept for backward compatibility)
+ * @deprecated Use showCreateWalletModal() instead
+ */
+async function createWallet(providerType, name, description = '') {
+    // Redirect to new modal-based wallet creation
+    showCreateWalletModal();
 }
 
 /**
@@ -899,6 +1695,32 @@ function formatDate(dateString) {
     } catch (e) {
         return dateString;
     }
+}
+
+// Expose wallet-specific functions to window
+if (typeof window !== 'undefined') {
+    // Store the wallet version with a specific name
+    window.showCreateWalletModalForWallet = showCreateWalletModalForWallet;
+    window.createWalletForProvider = createWalletForProvider;
+    window.closeCreateWalletModal = closeCreateWalletModal;
+    
+    // Create a smart wrapper that checks if agentId is provided
+    // If no agentId, use wallet version; if agentId provided, use agents version
+    const walletShowCreateWalletModal = showCreateWalletModalForWallet;
+    window.showCreateWalletModal = function(agentId) {
+        // If called without agentId (or undefined/null), use wallet version
+        if (!agentId || agentId === 'undefined' || agentId === 'null' || agentId === undefined) {
+            return walletShowCreateWalletModal();
+        }
+        // If agentId is provided, check if agents dashboard version exists
+        // This will be set by agents-dashboard.js when it loads
+        if (typeof window.showCreateWalletModalForAgent === 'function') {
+            return window.showCreateWalletModalForAgent(agentId);
+        }
+        // Fallback: if agents version doesn't exist yet, use wallet version
+        console.warn('showCreateWalletModal called with agentId but agents version not loaded, using wallet version');
+        return walletShowCreateWalletModal();
+    };
 }
 
 // Initialize when tab is switched
