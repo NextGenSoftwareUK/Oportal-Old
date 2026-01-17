@@ -7152,6 +7152,7 @@
             <button class="portal-tab" data-tab="avatar" onclick="switchTab('avatar')">Avatar</button>
             <button class="portal-tab" data-tab="wallets" onclick="switchTab('wallets')">Wallets</button>
             <button class="portal-tab" data-tab="nfts" onclick="switchTab('nfts')">NFTs</button>
+            <button class="portal-tab" data-tab="nft-gallery" onclick="switchTab('nft-gallery')">NFT Gallery</button>
             <button class="portal-tab" data-tab="star" onclick="switchTab('star')">STAR</button>
             <button class="portal-tab" data-tab="agents" onclick="switchTab('agents')">Agents</button>
             <button class="portal-tab" data-tab="data" onclick="switchTab('data')">Data</button>
@@ -7272,6 +7273,27 @@
                         </div>
                     </div>
 
+                    <!-- Recent NFTs -->
+                    <div class="portal-section">
+                        <div class="portal-section-header">
+                            <div>
+                                <h2 class="portal-section-title">Recent NFTs</h2>
+                                <p class="portal-section-subtitle">Your latest NFT creations</p>
+                            </div>
+                        </div>
+                        <div class="portal-card">
+                            <div class="portal-card-header">
+                                <div class="portal-card-title">NFTs</div>
+                                <a href="#" class="portal-card-link" onclick="switchTab('nft-gallery'); return false;">View all</a>
+                            </div>
+                            <div id="dashboard-nft-preview">
+                                <div class="empty-state">
+                                    <p class="empty-state-text">Loading NFTs...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Message History -->
                     <div class="portal-section">
                         <div class="portal-section-header">
@@ -7315,6 +7337,27 @@
         <div id="tab-nfts" class="portal-tab-content" style="display: none;">
             <div id="nft-mint-studio-content">
                 <!-- Content will be loaded by nft-mint-studio.js -->
+            </div>
+        </div>
+
+        <div id="tab-nft-gallery" class="portal-tab-content" style="display: none;">
+            <!-- NFT Collection Gallery -->
+            <div class="portal-section">
+                <div class="portal-section-header">
+                    <div>
+                        <h2 class="portal-section-title">My NFT Collection</h2>
+                        <p class="portal-section-subtitle">View and manage all your NFTs across all blockchains</p>
+                    </div>
+                </div>
+            </div>
+            <div class="portal-section">
+                <div class="portal-card">
+                    <div id="nft-collection-gallery">
+                        <div class="empty-state">
+                            <p class="empty-state-text">Loading NFTs...</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -8300,6 +8343,7 @@
     <script src="developer-tools.js"></script>
     <script src="oracle.js"></script>
     <script src="ai-nft-assistant.js"></script>
+    <script src="nft-gallery.js"></script>
     <script src="nft-mint-studio.js"></script>
     <script src="star-api-config.js"></script>
     <script src="api/starApiClient.js"></script>
@@ -8482,6 +8526,15 @@
                     }
                 }
             }
+
+            // Load NFTs for dashboard preview
+            if (tabName === 'dashboard') {
+                if (typeof loadNFTs === 'function' && typeof renderNFTPreview === 'function') {
+                    loadNFTs(6).then(() => {
+                        renderNFTPreview('dashboard-nft-preview', 6);
+                    });
+                }
+            }
             
             // Load Telegram gamification if switching to telegram tab
             if (tabName === 'telegram') {
@@ -8575,6 +8628,15 @@
                             </div>
                         `;
                     }
+                }
+            }
+
+            // Load NFT Gallery if switching to NFT Gallery tab
+            if (tabName === 'nft-gallery') {
+                if (typeof loadNFTs === 'function' && typeof renderNFTGallery === 'function') {
+                    loadNFTs().then(() => {
+                        renderNFTGallery('nft-collection-gallery', true);
+                    });
                 }
             }
 

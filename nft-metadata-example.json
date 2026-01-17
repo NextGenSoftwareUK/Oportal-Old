@@ -1,0 +1,34 @@
+{
+  "name": "My First OASIS NFT",
+  "symbol": "OASIS",
+  "description": "A test NFT minted via OASIS Portal NFT Mint Studio",
+  "image": "https://via.placeholder.com/500",
+  "external_url": "https://oasisweb4.com",
+  "attributes": [
+    {
+      "trait_type": "Platform",
+      "value": "OASIS"
+    },
+    {
+      "trait_type": "Blockchain",
+      "value": "Solana"
+    },
+    {
+      "trait_type": "Standard",
+      "value": "SPL"
+    },
+    {
+      "trait_type": "Minted Via",
+      "value": "OASIS Portal"
+    }
+  ],
+  "properties": {
+    "files": [
+      {
+        "uri": "https://via.placeholder.com/500",
+        "type": "image/png"
+      }
+    ],
+    "category": "image"
+  }
+}

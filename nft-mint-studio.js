@@ -18,10 +18,10 @@ const SUPPORTED_CHAINS = [
         description: 'High-performance blockchain with low fees',
         configOptions: ['Metaplex Standard', 'Collection with Verified Creator', 'Editioned Series', 'Compressed NFT (Bubblegum)'],
         providerMapping: {
-            onChain: { value: 3, name: 'SolanaOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 2, name: 'SPL' }
+            onChain: 'SolanaOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'SPL'
         }
     },
     {
@@ -36,10 +36,10 @@ const SUPPORTED_CHAINS = [
         description: 'The original smart contract platform',
         configOptions: ['ERC-721 Standard', 'ERC-1155', 'Custom Contract'],
         providerMapping: {
-            onChain: { value: 1, name: 'EthereumOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'EthereumOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -54,10 +54,10 @@ const SUPPORTED_CHAINS = [
         description: 'Ethereum scaling solution with low fees',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 6, name: 'PolygonOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'PolygonOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -72,10 +72,10 @@ const SUPPORTED_CHAINS = [
         description: 'Ethereum Layer 2 with faster transactions',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 2, name: 'ArbitrumOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'ArbitrumOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -90,10 +90,10 @@ const SUPPORTED_CHAINS = [
         description: 'Coinbase Layer 2 built on Optimism',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 5, name: 'BaseOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'BaseOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -108,10 +108,10 @@ const SUPPORTED_CHAINS = [
         description: 'Ethereum Layer 2 with low fees',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 4, name: 'OptimismOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'OptimismOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -126,10 +126,10 @@ const SUPPORTED_CHAINS = [
         description: 'High-performance blockchain platform',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 7, name: 'AvalancheOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'AvalancheOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -144,10 +144,10 @@ const SUPPORTED_CHAINS = [
         description: 'Binance Smart Chain - Low fee EVM chain',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 8, name: 'BNBChainOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'BNBChainOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     },
     {
@@ -162,10 +162,10 @@ const SUPPORTED_CHAINS = [
         description: 'Fast and scalable EVM-compatible chain',
         configOptions: ['ERC-721 Standard', 'ERC-1155'],
         providerMapping: {
-            onChain: { value: 9, name: 'FantomOASIS' },
-            offChain: { value: 23, name: 'MongoDBOASIS' },
-            nftOffChainMetaType: { value: 3, name: 'ExternalJsonURL' },
-            nftStandardType: { value: 1, name: 'ERC721' }
+            onChain: 'FantomOASIS',
+            offChain: 'MongoDBOASIS',
+            nftOffChainMetaType: 'OASIS',
+            nftStandardType: 'ERC721'
         }
     }
 ];
@@ -211,11 +211,25 @@ const nftMintStudioState = {
             creatorSplitPercentage: 50
         }
     },
-    mintReady: false,
-    baseUrl: window.location.hostname.includes('devnet') || window.location.hostname === 'localhost'
-        ? 'http://devnet.oasisweb4.one'
-        : 'https://oasisweb4.one'
+    mintReady: false
 };
+
+/**
+ * Get API base URL - uses oasisAPI if available, otherwise detects from hostname
+ */
+function getNFTMintStudioBaseURL() {
+    // Use oasisAPI if available
+    if (typeof oasisAPI !== 'undefined' && oasisAPI.baseURL) {
+        return oasisAPI.baseURL;
+    }
+    // Fallback to local detection
+    const hostname = window.location.hostname;
+    const protocol = window.location.protocol;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        return 'https://localhost:5004';
+    }
+    return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
+}
 
 // All possible wizard steps (always show all, but disable future ones)
 const ALL_WIZARD_STEPS = [
@@ -308,7 +322,13 @@ function renderNFTMintStudio(container) {
                 </div>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
                     <span style="font-size: 0.875rem; color: var(--text-secondary);">
-                        ${nftMintStudioState.baseUrl.includes('devnet') ? 'Devnet' : 'Production'}
+                        ${(() => {
+                            const url = getNFTMintStudioBaseURL();
+                            if (url.includes('localhost') || url.includes('127.0.0.1')) {
+                                return 'Local API';
+                            }
+                            return 'Production API';
+                        })()}
                     </span>
                 </div>
             </div>
@@ -769,12 +789,30 @@ function selectChain(chainId) {
  * Render Authentication step
  */
 function renderAuthStep() {
+    // Refresh auth before rendering
+    refreshNFTMintStudioAuth();
+    const isAuthenticated = !!nftMintStudioState.authToken;
+    
     return `
         <div style="display: flex; flex-direction: column; gap: 2rem;">
             <div>
-                <h3 style="font-size: 1.25rem; font-weight: 500; color: var(--text-primary); margin-bottom: 0.5rem;">Register & Activate Providers</h3>
+                <h3 style="font-size: 1.25rem; font-weight: 500; color: var(--text-primary); margin-bottom: 0.5rem;">Activate Providers</h3>
+                ${isAuthenticated ? `
+                    <div style="padding: 1rem; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 0.5rem; margin-bottom: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; color: rgba(34, 197, 94, 1); font-size: 0.875rem;">
+                            <span>✓</span>
+                            <span>Authenticated as ${nftMintStudioState.avatarId ? 'Avatar ' + nftMintStudioState.avatarId.substring(0, 8) + '...' : 'User'}</span>
+                        </div>
+                    </div>
+                ` : `
+                    <div style="padding: 1rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 0.5rem; margin-bottom: 1rem;">
+                        <p style="color: rgba(239, 68, 68, 1); font-size: 0.875rem; margin: 0;">
+                            Please log in to the portal first using the authentication in the top right corner.
+                        </p>
+                    </div>
+                `}
                 <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1rem;">
-                    Flip the toggles to enable ${nftMintStudioState.selectedChain ? nftMintStudioState.selectedChain.provider : 'chain'} and MongoDBOASIS. Both must show Active before minting.
+                    Activate ${nftMintStudioState.selectedChain ? nftMintStudioState.selectedChain.provider : 'chain'} and MongoDBOASIS providers. Both must show Active before minting.
                 </p>
                 ${renderProviderTogglePanel()}
             </div>
@@ -783,9 +821,56 @@ function renderAuthStep() {
 }
 
 /**
+ * Refresh auth from portal's existing auth
+ */
+function refreshNFTMintStudioAuth() {
+    // Try authStore first (from api/auth.js)
+    if (typeof authStore !== 'undefined') {
+        if (authStore.getAuthToken) {
+            const token = authStore.getAuthToken();
+            if (token) {
+                nftMintStudioState.authToken = token;
+            }
+        }
+        if (authStore.getAvatarId) {
+            const avatarId = authStore.getAvatarId();
+            if (avatarId) {
+                nftMintStudioState.avatarId = avatarId;
+            }
+        }
+    }
+    
+    // Try oasisAPI
+    if (typeof oasisAPI !== 'undefined' && oasisAPI.getAuthHeaders) {
+        const headers = oasisAPI.getAuthHeaders();
+        if (headers && headers.Authorization) {
+            nftMintStudioState.authToken = headers.Authorization.replace('Bearer ', '');
+        }
+    }
+    
+    // Fallback to localStorage
+    const authData = localStorage.getItem('oasis_auth');
+    if (authData) {
+        try {
+            const auth = JSON.parse(authData);
+            if (!nftMintStudioState.authToken && auth.token) {
+                nftMintStudioState.authToken = auth.token;
+            }
+            if (!nftMintStudioState.avatarId) {
+                nftMintStudioState.avatarId = auth.avatarId || auth.avatar?.id || auth.avatar?.avatarId;
+            }
+        } catch (e) {
+            console.error('Error parsing auth data:', e);
+        }
+    }
+}
+
+/**
  * Render credentials panel
  */
 function renderCredentialsPanel() {
+    // Refresh auth before checking
+    refreshNFTMintStudioAuth();
     const authenticated = !!nftMintStudioState.authToken;
     
     return `
@@ -862,13 +947,19 @@ async function handleNFTAuthenticate() {
     }
 
     try {
-        // Use OASIS API if available, otherwise direct call
+        // Use OASIS API client for authentication
         let response;
         if (typeof oasisAPI !== 'undefined' && oasisAPI.authenticateAvatar) {
             response = await oasisAPI.authenticateAvatar(username, password);
+        } else if (typeof oasisAPI !== 'undefined' && oasisAPI.request) {
+            // Use oasisAPI.request if authenticateAvatar method doesn't exist
+            response = await oasisAPI.request('/api/avatar/authenticate', {
+                method: 'POST',
+                body: JSON.stringify({ username, password })
+            });
         } else {
-            // Direct API call
-            response = await fetch(`${nftMintStudioState.baseUrl}/api/avatar/authenticate`, {
+            // Fallback to direct API call
+            response = await fetch(`${getNFTMintStudioBaseURL()}/api/avatar/authenticate`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, password })
@@ -985,10 +1076,14 @@ function renderProviderTogglePanel() {
  * Handle provider register
  */
 async function handleProviderRegister(providerId) {
+    // Refresh auth before checking
+    refreshNFTMintStudioAuth();
+    
     const provider = nftMintStudioState.providerStates.find(p => p.id === providerId);
     if (!provider || provider.state !== 'idle' || !nftMintStudioState.authToken) {
         if (!nftMintStudioState.authToken) {
-            alert('You must authenticate first');
+            alert('You must be logged in to the portal first. Please log in using the portal authentication.');
+            return;
         }
         return;
     }
@@ -1016,8 +1111,14 @@ async function handleProviderRegister(providerId) {
  * Handle provider activate
  */
 async function handleProviderActivate(providerId) {
+    // Refresh auth before checking
+    refreshNFTMintStudioAuth();
+    
     const provider = nftMintStudioState.providerStates.find(p => p.id === providerId);
     if (!provider || provider.state !== 'registered' || !nftMintStudioState.authToken) {
+        if (!nftMintStudioState.authToken) {
+            alert('You must be logged in to the portal first. Please log in using the portal authentication.');
+        }
         return;
     }
 
@@ -1041,50 +1142,325 @@ async function handleProviderActivate(providerId) {
 }
 
 /**
- * Render Assets step (simplified - full implementation would include file upload)
+ * Render Assets step with drag and drop file upload
  */
 function renderAssetsStep() {
+    const imagePreview = nftMintStudioState.assetDraft.imageData 
+        ? URL.createObjectURL(nftMintStudioState.assetDraft.imageData)
+        : (nftMintStudioState.assetDraft.imageUrl || '');
+    const thumbnailPreview = nftMintStudioState.assetDraft.thumbnailData
+        ? URL.createObjectURL(nftMintStudioState.assetDraft.thumbnailData)
+        : (nftMintStudioState.assetDraft.thumbnailUrl || '');
+
     return `
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
             <div>
                 <h3 style="font-size: 1.25rem; font-weight: 500; color: var(--text-primary); margin-bottom: 0.5rem;">Assets & Metadata</h3>
-                <p style="font-size: 0.875rem; color: var(--text-secondary);">Upload artwork, thumbnails, and JSON metadata.</p>
+                <p style="font-size: 0.875rem; color: var(--text-secondary);">Upload artwork, thumbnails, and JSON metadata. Drag and drop files or click to browse.</p>
             </div>
+
+            <!-- Main Image Upload -->
             <div class="portal-card">
-                <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">
-                    Asset upload functionality will be implemented here. For now, you can manually enter URLs.
-                </p>
+                <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.75rem;">Main Image</label>
+                <div id="nft-image-upload-zone" 
+                     class="nft-upload-zone"
+                     ondrop="handleNFTImageDrop(event)"
+                     ondragover="handleNFTDragOver(event)"
+                     ondragleave="handleNFTDragLeave(event)"
+                     onclick="document.getElementById('nft-image-input').click()"
+                     style="
+                         border: 2px dashed var(--border-color);
+                         border-radius: 0.5rem;
+                         padding: 2rem;
+                         text-align: center;
+                         cursor: pointer;
+                         transition: all 0.2s;
+                         background: rgba(0, 0, 0, 0.2);
+                         min-height: 200px;
+                         display: flex;
+                         flex-direction: column;
+                         align-items: center;
+                         justify-content: center;
+                         gap: 1rem;
+                     "
+                     onmouseover="this.style.borderColor='rgba(255, 255, 255, 0.3)'; this.style.background='rgba(0, 0, 0, 0.3)';"
+                     onmouseout="this.style.borderColor='var(--border-color)'; this.style.background='rgba(0, 0, 0, 0.2)';"
+                >
+                    ${imagePreview && !nftMintStudioState.assetDraft.imageUploading ? `
+                        <div style="position: relative; width: 100%; max-width: 400px;">
+                            <img src="${imagePreview}" alt="Preview" style="width: 100%; max-height: 300px; object-fit: contain; border-radius: 0.5rem;" />
+                            <button 
+                                type="button"
+                                onclick="event.stopPropagation(); clearNFTImage();"
+                                style="
+                                    position: absolute;
+                                    top: 0.5rem;
+                                    right: 0.5rem;
+                                    padding: 0.5rem;
+                                    background: rgba(239, 68, 68, 0.8);
+                                    border: none;
+                                    border-radius: 50%;
+                                    color: white;
+                                    cursor: pointer;
+                                    font-size: 1rem;
+                                    width: 32px;
+                                    height: 32px;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                "
+                            >×</button>
+                            <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary);">
+                                ${nftMintStudioState.assetDraft.imageFileName || 'Image uploaded'}
+                            </div>
+                        </div>
+                    ` : nftMintStudioState.assetDraft.imageUploading ? `
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                            <div class="loading-spinner"></div>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">Uploading image...</p>
+                        </div>
+                    ` : `
+                        <div style="font-size: 3rem; opacity: 0.5;">🖼️</div>
+                        <div>
+                            <p style="color: var(--text-primary); font-weight: 500; margin-bottom: 0.25rem;">Drag & Drop Image Here</p>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">or click to browse</p>
+                        </div>
+                        <p style="color: var(--text-tertiary); font-size: 0.75rem;">Supports: JPG, PNG, GIF, WebP (Max 10MB)</p>
+                    `}
+                </div>
+                <input
+                    type="file"
+                    id="nft-image-input"
+                    accept="image/*"
+                    style="display: none;"
+                    onchange="handleNFTImageSelect(event)"
+                />
+                <div style="margin-top: 1rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Or Enter Image URL</label>
+                    <input
+                        type="url"
+                        id="nft-image-url"
+                        value="${nftMintStudioState.assetDraft.imageUrl || ''}"
+                        onchange="nftMintStudioState.assetDraft.imageUrl = this.value; updateWizardStep();"
+                        placeholder="https://example.com/image.png"
+                        style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: inherit; font-size: 0.875rem;"
+                    />
+                </div>
+            </div>
+
+            <!-- Thumbnail Upload (Optional) -->
+            <div class="portal-card">
+                <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.75rem;">Thumbnail (Optional)</label>
+                <div id="nft-thumbnail-upload-zone" 
+                     class="nft-upload-zone"
+                     ondrop="handleNFTThumbnailDrop(event)"
+                     ondragover="handleNFTDragOver(event)"
+                     ondragleave="handleNFTDragLeave(event)"
+                     onclick="document.getElementById('nft-thumbnail-input').click()"
+                     style="
+                         border: 2px dashed var(--border-color);
+                         border-radius: 0.5rem;
+                         padding: 1.5rem;
+                         text-align: center;
+                         cursor: pointer;
+                         transition: all 0.2s;
+                         background: rgba(0, 0, 0, 0.2);
+                         min-height: 150px;
+                         display: flex;
+                         flex-direction: column;
+                         align-items: center;
+                         justify-content: center;
+                         gap: 0.75rem;
+                     "
+                     onmouseover="this.style.borderColor='rgba(255, 255, 255, 0.3)'; this.style.background='rgba(0, 0, 0, 0.3)';"
+                     onmouseout="this.style.borderColor='var(--border-color)'; this.style.background='rgba(0, 0, 0, 0.2)';"
+                >
+                    ${thumbnailPreview && !nftMintStudioState.assetDraft.thumbnailUploading ? `
+                        <div style="position: relative; width: 100%; max-width: 200px;">
+                            <img src="${thumbnailPreview}" alt="Thumbnail Preview" style="width: 100%; max-height: 150px; object-fit: contain; border-radius: 0.5rem;" />
+                            <button 
+                                type="button"
+                                onclick="event.stopPropagation(); clearNFTThumbnail();"
+                                style="
+                                    position: absolute;
+                                    top: 0.25rem;
+                                    right: 0.25rem;
+                                    padding: 0.25rem;
+                                    background: rgba(239, 68, 68, 0.8);
+                                    border: none;
+                                    border-radius: 50%;
+                                    color: white;
+                                    cursor: pointer;
+                                    font-size: 0.875rem;
+                                    width: 24px;
+                                    height: 24px;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                "
+                            >×</button>
+                        </div>
+                    ` : nftMintStudioState.assetDraft.thumbnailUploading ? `
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                            <div class="loading-spinner"></div>
+                            <p style="color: var(--text-secondary); font-size: 0.75rem;">Uploading thumbnail...</p>
+                        </div>
+                    ` : `
+                        <div style="font-size: 2rem; opacity: 0.5;">📷</div>
+                        <div>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">Drag & Drop Thumbnail</p>
+                            <p style="color: var(--text-tertiary); font-size: 0.75rem;">or click to browse</p>
+                        </div>
+                    `}
+                </div>
+                <input
+                    type="file"
+                    id="nft-thumbnail-input"
+                    accept="image/*"
+                    style="display: none;"
+                    onchange="handleNFTThumbnailSelect(event)"
+                />
+            </div>
+
+            <!-- Metadata JSON Upload -->
+            <div class="portal-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary);">JSON Metadata URL</label>
+                    <button 
+                        type="button"
+                        onclick="showNFTMetadataHint()"
+                        style="
+                            padding: 0.25rem 0.5rem;
+                            background: rgba(255, 255, 255, 0.05);
+                            border: 1px solid var(--border-color);
+                            border-radius: 0.25rem;
+                            color: var(--text-secondary);
+                            font-size: 0.75rem;
+                            cursor: pointer;
+                        "
+                        onmouseover="this.style.background='rgba(255, 255, 255, 0.1)';"
+                        onmouseout="this.style.background='rgba(255, 255, 255, 0.05)';"
+                    >
+                        ℹ️ What is this?
+                    </button>
+                </div>
+                <div style="
+                    padding: 0.75rem;
+                    background: rgba(59, 130, 246, 0.1);
+                    border: 1px solid rgba(59, 130, 246, 0.3);
+                    border-radius: 0.5rem;
+                    margin-bottom: 1rem;
+                    font-size: 0.8125rem;
+                    color: var(--text-secondary);
+                    line-height: 1.5;
+                ">
+                    <strong style="color: var(--text-primary);">💡 Hint:</strong> This is a URL to a JSON file containing your NFT's metadata (name, description, image, attributes, etc.). 
+                    <span style="color: var(--text-tertiary); font-size: 0.75rem;">You can upload a JSON file below, or enter a URL if you've already hosted it.</span>
+                </div>
+                <div id="nft-json-upload-zone" 
+                     class="nft-upload-zone"
+                     ondrop="handleNFTJSONDrop(event)"
+                     ondragover="handleNFTDragOver(event)"
+                     ondragleave="handleNFTDragLeave(event)"
+                     onclick="document.getElementById('nft-json-input').click()"
+                     style="
+                         border: 2px dashed var(--border-color);
+                         border-radius: 0.5rem;
+                         padding: 1.5rem;
+                         text-align: center;
+                         cursor: pointer;
+                         transition: all 0.2s;
+                         background: rgba(0, 0, 0, 0.2);
+                         min-height: 100px;
+                         display: flex;
+                         flex-direction: column;
+                         align-items: center;
+                         justify-content: center;
+                         gap: 0.5rem;
+                     "
+                     onmouseover="this.style.borderColor='rgba(255, 255, 255, 0.3)'; this.style.background='rgba(0, 0, 0, 0.3)';"
+                     onmouseout="this.style.borderColor='var(--border-color)'; this.style.background='rgba(0, 0, 0, 0.2)';"
+                >
+                    ${nftMintStudioState.assetDraft.metadataUploading ? `
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                            <div class="loading-spinner"></div>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">Uploading metadata...</p>
+                        </div>
+                    ` : `
+                        <div style="font-size: 2rem; opacity: 0.5;">📄</div>
+                        <div>
+                            <p style="color: var(--text-secondary); font-size: 0.875rem;">Drag & Drop JSON File</p>
+                            <p style="color: var(--text-tertiary); font-size: 0.75rem;">or click to browse</p>
+                        </div>
+                    `}
+                </div>
+                <input
+                    type="file"
+                    id="nft-json-input"
+                    accept=".json,application/json"
+                    style="display: none;"
+                    onchange="handleNFTJSONSelect(event)"
+                />
+                <div style="margin-top: 1rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Or Enter JSON Metadata URL</label>
+                    <input
+                        type="url"
+                        id="nft-json-url"
+                        value="${nftMintStudioState.assetDraft.jsonUrl || ''}"
+                        onchange="nftMintStudioState.assetDraft.jsonUrl = this.value; updateWizardStep();"
+                        placeholder="https://example.com/metadata.json"
+                        style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: inherit; font-size: 0.875rem;"
+                    />
+                    <p style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-tertiary);">
+                        <strong>Note:</strong> If you don't provide a JSON metadata URL, the system will use the Title, Description, and Image you've entered above.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Additional Fields -->
+            <div class="portal-card">
                 <div style="display: flex; flex-direction: column; gap: 1rem;">
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Image URL</label>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Title</label>
                         <input
-                            type="url"
-                            id="nft-image-url"
-                            value="${nftMintStudioState.assetDraft.imageUrl}"
-                            onchange="nftMintStudioState.assetDraft.imageUrl = this.value"
-                            placeholder="https://..."
+                            type="text"
+                            id="nft-title"
+                            value="${nftMintStudioState.assetDraft.title || ''}"
+                            onchange="nftMintStudioState.assetDraft.title = this.value; updateWizardStep();"
+                            placeholder="My Awesome NFT"
                             style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: inherit; font-size: 0.875rem;"
                         />
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">JSON Metadata URL</label>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Description</label>
+                        <textarea
+                            id="nft-description"
+                            onchange="nftMintStudioState.assetDraft.description = this.value; updateWizardStep();"
+                            placeholder="Describe your NFT..."
+                            rows="3"
+                            style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: inherit; font-size: 0.875rem; resize: vertical;"
+                        >${nftMintStudioState.assetDraft.description || ''}</textarea>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Symbol</label>
                         <input
-                            type="url"
-                            id="nft-json-url"
-                            value="${nftMintStudioState.assetDraft.jsonUrl}"
-                            onchange="nftMintStudioState.assetDraft.jsonUrl = this.value"
-                            placeholder="https://..."
+                            type="text"
+                            id="nft-symbol"
+                            value="${nftMintStudioState.assetDraft.symbol || ''}"
+                            onchange="nftMintStudioState.assetDraft.symbol = this.value; updateWizardStep();"
+                            placeholder="MYNFT"
+                            maxlength="10"
                             style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: inherit; font-size: 0.875rem;"
                         />
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Send To Address</label>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Send To Address (Optional - auto-detected if not provided)</label>
                         <input
                             type="text"
                             id="nft-send-address"
-                            value="${nftMintStudioState.assetDraft.sendToAddress}"
-                            onchange="nftMintStudioState.assetDraft.sendToAddress = this.value"
-                            placeholder="Solana address"
+                            value="${nftMintStudioState.assetDraft.sendToAddress || ''}"
+                            onchange="nftMintStudioState.assetDraft.sendToAddress = this.value; updateWizardStep();"
+                            placeholder="Wallet address (leave empty to use your avatar's wallet)"
                             style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: monospace; font-size: 0.875rem;"
                         />
                     </div>
@@ -1194,26 +1570,44 @@ async function handleNFTMint() {
             throw new Error('Chain not selected or invalid');
         }
 
+        // Build payload according to API guide
         const payload = {
             Title: nftMintStudioState.assetDraft.title,
-            Description: nftMintStudioState.assetDraft.description,
+            JSONMetaDataURL: nftMintStudioState.assetDraft.jsonUrl,
             Symbol: nftMintStudioState.assetDraft.symbol,
             OnChainProvider: chain.providerMapping.onChain,
-            OffChainProvider: chain.providerMapping.offChain,
-            NFTOffChainMetaType: chain.providerMapping.nftOffChainMetaType,
             NFTStandardType: chain.providerMapping.nftStandardType,
-            JSONMetaDataURL: nftMintStudioState.assetDraft.jsonUrl,
-            ImageUrl: nftMintStudioState.assetDraft.imageUrl,
-            ThumbnailUrl: nftMintStudioState.assetDraft.thumbnailUrl || nftMintStudioState.assetDraft.imageUrl,
-            Price: 0,
             NumberToMint: 1,
-            StoreNFTMetaDataOnChain: false,
-            MintedByAvatarId: nftMintStudioState.avatarId || '89d907a8-5859-4171-b6c5-621bfe96930d',
-            SendToAddressAfterMinting: nftMintStudioState.assetDraft.sendToAddress,
-            WaitTillNFTSent: true,
-            WaitForNFTToSendInSeconds: 60,
-            AttemptToSendEveryXSeconds: 5
+            WaitTillNFTMinted: false
         };
+
+        // Optional fields
+        if (chain.providerMapping.offChain) {
+            payload.OffChainProvider = chain.providerMapping.offChain;
+        }
+        if (chain.providerMapping.nftOffChainMetaType) {
+            payload.NFTOffChainMetaType = chain.providerMapping.nftOffChainMetaType;
+        }
+
+        // Send to avatar if we have avatarId (preferred - auto-detects wallet)
+        if (nftMintStudioState.avatarId) {
+            payload.SendToAvatarAfterMintingId = nftMintStudioState.avatarId;
+        } else if (nftMintStudioState.assetDraft.sendToAddress) {
+            // Fallback: if no avatarId but address provided, use SendToAddressAfterMinting
+            // Note: This may not be in the standard API, but keeping for backward compatibility
+            payload.SendToAddressAfterMinting = nftMintStudioState.assetDraft.sendToAddress;
+        }
+
+        // Additional metadata if provided
+        if (nftMintStudioState.assetDraft.description || nftMintStudioState.assetDraft.imageUrl) {
+            payload.MetaData = {};
+            if (nftMintStudioState.assetDraft.description) {
+                payload.MetaData.description = nftMintStudioState.assetDraft.description;
+            }
+            if (nftMintStudioState.assetDraft.imageUrl) {
+                payload.MetaData.image = nftMintStudioState.assetDraft.imageUrl;
+            }
+        }
 
         if (nftMintStudioState.x402Config.enabled) {
             payload.x402Config = nftMintStudioState.x402Config;
@@ -1234,7 +1628,24 @@ async function handleNFTMint() {
             }
             if (messageEl) {
                 messageEl.style.color = 'rgba(34, 197, 94, 1)';
-                messageEl.textContent = `NFT minted successfully! Transaction: ${JSON.stringify(response.result)}`;
+                
+                // Format response message with transaction details
+                let successMessage = response.message || 'NFT minted successfully!';
+                
+                // Extract web3NFTs if available
+                if (response.result.web3NFTs && response.result.web3NFTs.length > 0) {
+                    const nft = response.result.web3NFTs[0];
+                    successMessage = `
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem;">
+                            <div><strong>NFT Token Address:</strong> <code style="font-size: 0.75rem; background: rgba(0, 0, 0, 0.3); padding: 0.25rem 0.5rem; border-radius: 0.25rem;">${nft.nftTokenAddress || 'N/A'}</code></div>
+                            <div><strong>Mint Transaction:</strong> <code style="font-size: 0.75rem; background: rgba(0, 0, 0, 0.3); padding: 0.25rem 0.5rem; border-radius: 0.25rem;">${nft.mintTransactionHash || 'N/A'}</code></div>
+                            ${nft.sendNFTTransactionHash ? `<div><strong>Send Transaction:</strong> <code style="font-size: 0.75rem; background: rgba(0, 0, 0, 0.3); padding: 0.25rem 0.5rem; border-radius: 0.25rem;">${nft.sendNFTTransactionHash}</code></div>` : ''}
+                            ${nft.sendToAddressAfterMinting ? `<div><strong>Sent To:</strong> <code style="font-size: 0.75rem; background: rgba(0, 0, 0, 0.3); padding: 0.25rem 0.5rem; border-radius: 0.25rem;">${nft.sendToAddressAfterMinting}</code></div>` : ''}
+                        </div>
+                    `;
+                }
+                
+                messageEl.innerHTML = successMessage;
             }
         } else {
             throw new Error(response.message || 'Mint failed');
@@ -1405,6 +1816,409 @@ function renderErrorState(message) {
     `;
 }
 
+/**
+ * Handle drag over event
+ */
+function handleNFTDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.5)';
+    event.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+}
+
+/**
+ * Handle drag leave event
+ */
+function handleNFTDragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.style.borderColor = 'var(--border-color)';
+    event.currentTarget.style.background = 'rgba(0, 0, 0, 0.2)';
+}
+
+/**
+ * Handle image drop
+ */
+function handleNFTImageDrop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    handleNFTDragLeave(event);
+    
+    const files = event.dataTransfer.files;
+    if (files && files.length > 0) {
+        const file = files[0];
+        if (file.type.startsWith('image/')) {
+            handleNFTImageFile(file);
+        } else {
+            alert('Please drop an image file (JPG, PNG, GIF, WebP)');
+        }
+    }
+}
+
+/**
+ * Handle image file select
+ */
+function handleNFTImageSelect(event) {
+    const file = event.target.files[0];
+    if (file) {
+        handleNFTImageFile(file);
+    }
+}
+
+/**
+ * Process image file
+ */
+async function handleNFTImageFile(file) {
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+        alert('Image file is too large. Maximum size is 10MB.');
+        return;
+    }
+
+    nftMintStudioState.assetDraft.imageData = file;
+    nftMintStudioState.assetDraft.imageFileName = file.name;
+    nftMintStudioState.assetDraft.imageUploading = true;
+    updateWizardStep();
+
+    try {
+        // Upload file to IPFS/storage
+        const uploadUrl = await uploadNFTFile(file, 'image');
+        nftMintStudioState.assetDraft.imageUrl = uploadUrl;
+        nftMintStudioState.assetDraft.imageUploading = false;
+        updateWizardStep();
+    } catch (error) {
+        console.error('Error uploading image:', error);
+        // Keep the file data for preview, but show error
+        nftMintStudioState.assetDraft.imageUploading = false;
+        alert('Failed to upload image. You can still use it, but you may need to upload it manually and provide the URL.');
+        updateWizardStep();
+    }
+}
+
+/**
+ * Handle thumbnail drop
+ */
+function handleNFTThumbnailDrop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    handleNFTDragLeave(event);
+    
+    const files = event.dataTransfer.files;
+    if (files && files.length > 0) {
+        const file = files[0];
+        if (file.type.startsWith('image/')) {
+            handleNFTThumbnailFile(file);
+        } else {
+            alert('Please drop an image file (JPG, PNG, GIF, WebP)');
+        }
+    }
+}
+
+/**
+ * Handle thumbnail file select
+ */
+function handleNFTThumbnailSelect(event) {
+    const file = event.target.files[0];
+    if (file) {
+        handleNFTThumbnailFile(file);
+    }
+}
+
+/**
+ * Process thumbnail file
+ */
+async function handleNFTThumbnailFile(file) {
+    if (file.size > 10 * 1024 * 1024) {
+        alert('Thumbnail file is too large. Maximum size is 10MB.');
+        return;
+    }
+
+    nftMintStudioState.assetDraft.thumbnailData = file;
+    nftMintStudioState.assetDraft.thumbnailFileName = file.name;
+    nftMintStudioState.assetDraft.thumbnailUploading = true;
+    updateWizardStep();
+
+    try {
+        const uploadUrl = await uploadNFTFile(file, 'thumbnail');
+        nftMintStudioState.assetDraft.thumbnailUrl = uploadUrl;
+        nftMintStudioState.assetDraft.thumbnailUploading = false;
+        updateWizardStep();
+    } catch (error) {
+        console.error('Error uploading thumbnail:', error);
+        nftMintStudioState.assetDraft.thumbnailUploading = false;
+        alert('Failed to upload thumbnail. You can still use it, but you may need to upload it manually.');
+        updateWizardStep();
+    }
+}
+
+/**
+ * Handle JSON metadata drop
+ */
+function handleNFTJSONDrop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    handleNFTDragLeave(event);
+    
+    const files = event.dataTransfer.files;
+    if (files && files.length > 0) {
+        const file = files[0];
+        if (file.type === 'application/json' || file.name.endsWith('.json')) {
+            handleNFTJSONFile(file);
+        } else {
+            alert('Please drop a JSON file');
+        }
+    }
+}
+
+/**
+ * Handle JSON file select
+ */
+function handleNFTJSONSelect(event) {
+    const file = event.target.files[0];
+    if (file) {
+        handleNFTJSONFile(file);
+    }
+}
+
+/**
+ * Process JSON metadata file
+ */
+async function handleNFTJSONFile(file) {
+    nftMintStudioState.assetDraft.metadataUploading = true;
+    updateWizardStep();
+
+    try {
+        // Read JSON file
+        const text = await file.text();
+        const jsonData = JSON.parse(text);
+        
+        // Upload JSON file to IPFS/storage
+        const uploadUrl = await uploadNFTFile(file, 'json');
+        nftMintStudioState.assetDraft.jsonUrl = uploadUrl;
+        nftMintStudioState.assetDraft.metadataUploading = false;
+        updateWizardStep();
+    } catch (error) {
+        console.error('Error processing JSON file:', error);
+        nftMintStudioState.assetDraft.metadataUploading = false;
+        alert('Failed to process JSON file. Please check the file format.');
+        updateWizardStep();
+    }
+}
+
+/**
+ * Upload file to storage provider
+ */
+async function uploadNFTFile(file, type) {
+    refreshNFTMintStudioAuth();
+    
+    if (!nftMintStudioState.authToken) {
+        throw new Error('Authentication required. Please log in to the portal.');
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('provider', 'PinataOASIS'); // Default to Pinata for IPFS
+
+    try {
+        const baseUrl = getNFTMintStudioBaseURL();
+        const response = await fetch(`${baseUrl}/api/files/upload`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${nftMintStudioState.authToken}`
+                // Don't set Content-Type - let browser set it with boundary for multipart/form-data
+            },
+            body: formData
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ message: response.statusText }));
+            const errorMessage = errorData.message || errorData.Message || response.statusText;
+            throw new Error(errorMessage || 'Failed to upload file');
+        }
+
+        const result = await response.json();
+        // Handle OASISResult format: { result: "url", isError: false, message: "..." }
+        if (result.result) {
+            return result.result;
+        } else if (result.url) {
+            return result.url;
+        } else if (typeof result === 'string') {
+            return result;
+        } else {
+            throw new Error('Invalid response format from upload endpoint');
+        }
+    } catch (error) {
+        console.error('File upload error:', error);
+        // If upload fails, return a data URL for preview (user can provide URL manually)
+        return URL.createObjectURL(file);
+    }
+}
+
+/**
+ * Clear image
+ */
+function clearNFTImage() {
+    if (nftMintStudioState.assetDraft.imageData) {
+        URL.revokeObjectURL(URL.createObjectURL(nftMintStudioState.assetDraft.imageData));
+    }
+    nftMintStudioState.assetDraft.imageData = null;
+    nftMintStudioState.assetDraft.imageUrl = '';
+    nftMintStudioState.assetDraft.imageFileName = null;
+    updateWizardStep();
+}
+
+/**
+ * Clear thumbnail
+ */
+function clearNFTThumbnail() {
+    if (nftMintStudioState.assetDraft.thumbnailData) {
+        URL.revokeObjectURL(URL.createObjectURL(nftMintStudioState.assetDraft.thumbnailData));
+    }
+    nftMintStudioState.assetDraft.thumbnailData = null;
+    nftMintStudioState.assetDraft.thumbnailUrl = '';
+    nftMintStudioState.assetDraft.thumbnailFileName = null;
+    updateWizardStep();
+}
+
+/**
+ * Show metadata hint/example
+ */
+function showNFTMetadataHint() {
+    const exampleJSON = {
+        "name": "My Awesome NFT",
+        "symbol": "MYNFT",
+        "description": "A description of my NFT artwork",
+        "image": "https://example.com/image.png",
+        "external_url": "https://example.com/nft",
+        "attributes": [
+            {
+                "trait_type": "Color",
+                "value": "Blue"
+            },
+            {
+                "trait_type": "Rarity",
+                "value": "Common"
+            },
+            {
+                "trait_type": "Artist",
+                "value": "Your Name"
+            }
+        ],
+        "properties": {
+            "files": [
+                {
+                    "uri": "https://example.com/image.png",
+                    "type": "image/png"
+                }
+            ],
+            "category": "image"
+        }
+    };
+
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        padding: 2rem;
+    `;
+    modal.onclick = (e) => {
+        if (e.target === modal) {
+            document.body.removeChild(modal);
+        }
+    };
+
+    modal.innerHTML = `
+        <div style="
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        ">
+            <button 
+                onclick="document.body.removeChild(this.closest('div[style*=\"position: fixed\"]'))"
+                style="
+                    position: absolute;
+                    top: 1rem;
+                    right: 1rem;
+                    padding: 0.5rem;
+                    background: rgba(255, 255, 255, 0.1);
+                    border: 1px solid var(--border-color);
+                    border-radius: 0.25rem;
+                    color: var(--text-primary);
+                    cursor: pointer;
+                    font-size: 1.25rem;
+                    width: 32px;
+                    height: 32px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                "
+            >×</button>
+            <h3 style="font-size: 1.25rem; font-weight: 500; color: var(--text-primary); margin-bottom: 1rem;">JSON Metadata Format</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem; line-height: 1.6;">
+                The JSON metadata file contains information about your NFT that marketplaces and wallets will display. 
+                It should be a publicly accessible URL pointing to a JSON file with the following structure:
+            </p>
+            <div style="
+                background: rgba(0, 0, 0, 0.4);
+                border: 1px solid var(--border-color);
+                border-radius: 0.5rem;
+                padding: 1rem;
+                margin-bottom: 1.5rem;
+                overflow-x: auto;
+            ">
+                <pre style="
+                    color: var(--text-secondary);
+                    font-size: 0.8125rem;
+                    font-family: 'Monaco', 'Courier New', monospace;
+                    margin: 0;
+                    white-space: pre-wrap;
+                    word-wrap: break-word;
+                ">${JSON.stringify(exampleJSON, null, 2)}</pre>
+            </div>
+            <div style="
+                padding: 1rem;
+                background: rgba(59, 130, 246, 0.1);
+                border: 1px solid rgba(59, 130, 246, 0.3);
+                border-radius: 0.5rem;
+                margin-bottom: 1rem;
+            ">
+                <h4 style="color: var(--text-primary); font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Required Fields:</h4>
+                <ul style="color: var(--text-secondary); font-size: 0.8125rem; margin: 0; padding-left: 1.5rem; line-height: 1.8;">
+                    <li><code style="background: rgba(0, 0, 0, 0.3); padding: 0.125rem 0.25rem; border-radius: 0.25rem;">name</code> - NFT name</li>
+                    <li><code style="background: rgba(0, 0, 0, 0.3); padding: 0.125rem 0.25rem; border-radius: 0.25rem;">description</code> - NFT description</li>
+                    <li><code style="background: rgba(0, 0, 0, 0.3); padding: 0.125rem 0.25rem; border-radius: 0.25rem;">image</code> - URL to the NFT image</li>
+                </ul>
+            </div>
+            <div style="
+                padding: 1rem;
+                background: rgba(34, 197, 94, 0.1);
+                border: 1px solid rgba(34, 197, 94, 0.3);
+                border-radius: 0.5rem;
+            ">
+                <p style="color: var(--text-secondary); font-size: 0.8125rem; margin: 0; line-height: 1.6;">
+                    <strong style="color: var(--text-primary);">💡 Tip:</strong> If you don't provide a JSON metadata URL, the system will automatically create metadata from the Title, Description, and Image fields you've entered above. 
+                    The JSON metadata URL is optional but recommended for more control over your NFT's metadata.
+                </p>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+}
+
 // Export functions to window for global access
 if (typeof window !== 'undefined') {
     window.loadNFTMintStudio = loadNFTMintStudio;
@@ -1416,6 +2230,17 @@ if (typeof window !== 'undefined') {
     window.navigateWizardStep = navigateWizardStep;
     window.updateWizardStep = updateWizardStep;
     window.selectChain = selectChain;
+    window.handleNFTDragOver = handleNFTDragOver;
+    window.handleNFTDragLeave = handleNFTDragLeave;
+    window.handleNFTImageDrop = handleNFTImageDrop;
+    window.handleNFTImageSelect = handleNFTImageSelect;
+    window.handleNFTThumbnailDrop = handleNFTThumbnailDrop;
+    window.handleNFTThumbnailSelect = handleNFTThumbnailSelect;
+    window.handleNFTJSONDrop = handleNFTJSONDrop;
+    window.handleNFTJSONSelect = handleNFTJSONSelect;
+    window.clearNFTImage = clearNFTImage;
+    window.clearNFTThumbnail = clearNFTThumbnail;
+    window.showNFTMetadataHint = showNFTMetadataHint;
     window.nftMintStudioState = nftMintStudioState;
     window.SUPPORTED_CHAINS = SUPPORTED_CHAINS;
     
