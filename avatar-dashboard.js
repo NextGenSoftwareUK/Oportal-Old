@@ -22,24 +22,31 @@ function getAvatarDashboardAPIBaseURL() {
         return getOASISAPIBaseURL();
     }
     
+    // Try to use oasisAPI baseURL if available
+    if (typeof oasisAPI !== 'undefined' && oasisAPI.baseURL) {
+        return oasisAPI.baseURL;
+    }
+    
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'https://localhost:5000';
-    }
-    
-    if (protocol === 'https:') {
-        return 'https://api.oasisplatform.world';
-    }
-    return 'http://api.oasisplatform.world';
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return 'http://localhost:5003';
+    return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
 }
 
 // Get authentication token (use centralized function if available, otherwise local)
 function getAvatarDashboardAuthToken() {
     // Try to use centralized function first
     if (typeof getAuthToken === 'function') {
-        return getAuthToken();
+        const token = getAuthToken();
+        if (token) return token;
+    }
+    
+    // Try to use authStore if available
+    if (typeof authStore !== 'undefined' && authStore.getAuthHeader) {
+        const header = authStore.getAuthHeader();
+        if (header && header.startsWith('Bearer ')) {
+            return header.substring(7); // Remove 'Bearer ' prefix
+        }
     }
     
     // Fallback to local implementation
@@ -47,7 +54,8 @@ function getAvatarDashboardAuthToken() {
         const authData = localStorage.getItem('oasis_auth');
         if (authData) {
             const auth = JSON.parse(authData);
-            return auth.token || auth.jwtToken;
+            // Check multiple possible locations for token
+            return auth.token || auth.jwtToken || auth.accessToken;
         }
     } catch (error) {
         console.error('Error getting auth token:', error);
@@ -61,7 +69,12 @@ function getCurrentAvatarId() {
         const authData = localStorage.getItem('oasis_auth');
         if (authData) {
             const auth = JSON.parse(authData);
-            return auth.avatar?.avatarId || auth.avatar?.id;
+            // Check multiple possible locations for avatar ID
+            return auth.avatarId || 
+                   auth.avatar?.avatarId || 
+                   auth.avatar?.id || 
+                   auth.id ||
+                   (auth.avatar && (auth.avatar.avatarId || auth.avatar.id));
         }
     } catch (error) {
         console.error('Error getting avatar ID:', error);
@@ -76,23 +89,40 @@ async function fetchAvatarProfile(avatarId) {
         throw new Error('Not authenticated. Please log in.');
     }
 
-    const baseUrl = getAvatarDashboardAPIBaseURL();
-    const response = await fetch(`${baseUrl}/api/avatar/get-by-id/${avatarId}`, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        }
-    });
-
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
-        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+    if (!avatarId) {
+        throw new Error('Avatar ID is required');
     }
 
-    const data = await response.json();
-    return data.result?.result || data.result || data;
+    const baseUrl = getAvatarDashboardAPIBaseURL();
+    const url = `${baseUrl}/api/avatar/get-by-id/${avatarId}`;
+    
+    console.log('Fetching avatar profile:', { url, avatarId, baseUrl });
+    
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+            throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.result?.result || data.result || data;
+    } catch (error) {
+        // Handle network errors (CORS, connection failures, etc.)
+        if (error.name === 'TypeError' && error.message.includes('fetch')) {
+            console.error('Network error fetching avatar:', error);
+            throw new Error(`Failed to connect to API at ${baseUrl}. Please check your connection and ensure the API is running.`);
+        }
+        throw error;
+    }
 }
 
 // Fetch avatar detail (includes karma, stats, etc.)
@@ -102,27 +132,44 @@ async function fetchAvatarDetail(avatarId) {
         throw new Error('Not authenticated. Please log in.');
     }
 
-    const baseUrl = getAvatarDashboardAPIBaseURL();
-    const response = await fetch(`${baseUrl}/api/avatar/get-avatar-detail-by-id/${avatarId}`, {
-        method: 'GET',
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        }
-    });
-
-    if (!response.ok) {
-        // If 403, user might not have permission for detail endpoint, return null
-        if (response.status === 403) {
-            return null;
-        }
-        const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
-        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+    if (!avatarId) {
+        return null; // Detail is optional
     }
 
-    const data = await response.json();
-    return data.result?.result || data.result || data;
+    const baseUrl = getAvatarDashboardAPIBaseURL();
+    const url = `${baseUrl}/api/avatar/get-avatar-detail-by-id/${avatarId}`;
+    
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            // If 403, user might not have permission for detail endpoint, return null
+            if (response.status === 403) {
+                return null;
+            }
+            const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+            throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data.result?.result || data.result || data;
+    } catch (error) {
+        // Handle network errors - detail is optional, so just log and return null
+        if (error.name === 'TypeError' && error.message.includes('fetch')) {
+            console.warn('Network error fetching avatar detail (optional):', error);
+            return null;
+        }
+        // For other errors, return null since detail is optional
+        console.warn('Error fetching avatar detail (optional):', error);
+        return null;
+    }
 }
 
 // Update avatar profile
@@ -431,9 +478,24 @@ async function loadAvatarDashboard() {
         return;
     }
 
-    // Check authentication
+    // Check authentication and get avatar ID
     const avatarId = getCurrentAvatarId();
+    const token = getAvatarDashboardAuthToken();
+    
+    console.log('Avatar dashboard auth check:', { 
+        hasAvatarId: !!avatarId, 
+        hasToken: !!token,
+        avatarId: avatarId 
+    });
+    
     if (!avatarId) {
+        console.warn('No avatar ID found in auth data');
+        renderNotAuthenticated();
+        return;
+    }
+    
+    if (!token) {
+        console.warn('No auth token found');
         renderNotAuthenticated();
         return;
     }
@@ -447,19 +509,36 @@ async function loadAvatarDashboard() {
         // Fetch avatar profile and detail in parallel
         const [avatar, avatarDetail] = await Promise.all([
             fetchAvatarProfile(avatarId),
-            fetchAvatarDetail(avatarId).catch(() => null) // Detail might fail if not authorized
+            fetchAvatarDetail(avatarId).catch((err) => {
+                console.warn('Avatar detail fetch failed (optional):', err);
+                return null; // Detail might fail if not authorized
+            })
         ]);
 
         avatarDashboardState.avatar = avatar;
         avatarDashboardState.avatarDetail = avatarDetail;
         avatarDashboardState.isLoading = false;
 
+        console.log('Avatar data loaded successfully:', { 
+            hasAvatar: !!avatar, 
+            hasDetail: !!avatarDetail 
+        });
+        
         renderAvatarProfile(avatar, avatarDetail);
     } catch (error) {
         console.error('Error loading avatar dashboard:', error);
         avatarDashboardState.error = error.message;
         avatarDashboardState.isLoading = false;
-        renderError(error.message);
+        
+        // Provide more helpful error messages
+        let errorMessage = error.message;
+        if (error.message.includes('Failed to connect') || error.message.includes('fetch')) {
+            errorMessage = `Unable to connect to the API. Please check your connection and ensure the API is running at ${getAvatarDashboardAPIBaseURL()}`;
+        } else if (error.message.includes('401') || error.message.includes('403')) {
+            errorMessage = 'Authentication failed. Please log in again.';
+        }
+        
+        renderError(errorMessage);
     }
 }
 

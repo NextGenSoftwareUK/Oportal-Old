@@ -10,17 +10,10 @@ const oasisAPI = {
     baseURL: (() => {
         const hostname = window.location.hostname;
         const protocol = window.location.protocol;
-        
         if (hostname === 'localhost' || hostname === '127.0.0.1') {
-            return 'https://localhost:5004';  // Local API runs on HTTPS port 5004
+            return 'http://localhost:5003';
         }
-        
-        // Use HTTPS if the page is served over HTTPS, otherwise HTTP
-        // This prevents mixed content errors
-        if (protocol === 'https:') {
-            return 'https://api.oasisweb4.com';
-        }
-        return 'http://api.oasisweb4.com';
+        return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
     })(),
 
     /**
@@ -294,6 +287,12 @@ const oasisAPI = {
                     const text = await response.text().catch(() => '');
                     errorMessage = text || errorMessage;
                 }
+                
+                // Provide specific error messages for authentication failures
+                if (response.status === 401 || response.status === 403) {
+                    throw new Error(`Authentication failed: ${errorMessage}. Please check your username and password.`);
+                }
+                
                 throw new Error(errorMessage);
             }
 
@@ -306,7 +305,18 @@ const oasisAPI = {
             const refreshToken = result.refreshToken || data.result?.refreshToken || data.refreshToken;
 
             if (!token) {
-                throw new Error(data.result?.message || data.message || 'No token received from authentication service');
+                // Check if this is an error response that was returned as 200 OK
+                const responseMessage = data.result?.message || data.message || '';
+                const isError = data.isError || responseMessage.toLowerCase().includes('error') || 
+                              responseMessage.toLowerCase().includes('failed') ||
+                              responseMessage.toLowerCase().includes('invalid') ||
+                              responseMessage.toLowerCase().includes('incorrect');
+                
+                if (isError) {
+                    throw new Error(responseMessage || 'Authentication failed. Please check your credentials.');
+                }
+                
+                throw new Error(responseMessage || 'No token received from authentication service');
             }
 
             // Normalize avatar structure

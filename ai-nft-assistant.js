@@ -9,10 +9,12 @@ const aiNFTAssistantState = {
     userInput: '',
     parsedData: null,
     isLoading: false,
+    isChatLoading: false,
     error: null,
     apiKey: null, // Will be set from environment or config
     uploadedFiles: [], // Array of {file: File, preview: string, url: string, uploading: boolean}
-    uploadProvider: 'PinataOASIS' // Default upload provider
+    uploadProvider: 'PinataOASIS', // Default upload provider
+    chatMessages: [] // [{ role: 'user'|'assistant', content: string }] for calibration chat
 };
 
 /**
@@ -174,13 +176,23 @@ function renderAINFTAssistant() {
                                 </button>
                                 <button
                                     type="button"
+                                    onclick="processAIChatRequest()"
+                                    id="ai-chat-btn"
+                                    class="btn-secondary"
+                                    ${(aiNFTAssistantState.isLoading || aiNFTAssistantState.isChatLoading) ? 'disabled' : ''}
+                                    style="opacity: ${(aiNFTAssistantState.isLoading || aiNFTAssistantState.isChatLoading) ? 0.5 : 1}; cursor: ${(aiNFTAssistantState.isLoading || aiNFTAssistantState.isChatLoading) ? 'not-allowed' : 'pointer'};"
+                                >
+                                    ${aiNFTAssistantState.isChatLoading ? 'Chatting...' : 'Chat'}
+                                </button>
+                                <button
+                                    type="button"
                                     onclick="processAIRequest()"
                                     id="ai-send-btn"
                                     class="btn-primary"
-                                    ${aiNFTAssistantState.isLoading ? 'disabled' : ''}
-                                    style="opacity: ${aiNFTAssistantState.isLoading ? 0.5 : 1}; cursor: ${aiNFTAssistantState.isLoading ? 'not-allowed' : 'pointer'};"
+                                    ${(aiNFTAssistantState.isLoading || aiNFTAssistantState.isChatLoading) ? 'disabled' : ''}
+                                    style="opacity: ${(aiNFTAssistantState.isLoading || aiNFTAssistantState.isChatLoading) ? 0.5 : 1}; cursor: ${(aiNFTAssistantState.isLoading || aiNFTAssistantState.isChatLoading) ? 'not-allowed' : 'pointer'};"
                                 >
-                                    ${aiNFTAssistantState.isLoading ? 'Processing...' : 'Send'}
+                                    ${aiNFTAssistantState.isLoading ? 'Processing...' : 'Create'}
                                 </button>
                             </div>
                         </div>
@@ -204,10 +216,7 @@ function renderAINFTAssistant() {
                             flex-direction: column;
                             gap: 1rem;
                         ">
-                            ${aiNFTAssistantState.userInput ? renderUserMessage(aiNFTAssistantState.userInput) : ''}
-                            ${aiNFTAssistantState.isLoading ? renderAILoadingMessage() : ''}
-                            ${aiNFTAssistantState.parsedData ? renderParsedPreview(aiNFTAssistantState.parsedData) : ''}
-                            ${aiNFTAssistantState.error ? renderErrorMessage(aiNFTAssistantState.error) : ''}
+                            ${getAIMessagesContainerHTML()}
                         </div>
                     </div>
                 </div>
@@ -240,7 +249,7 @@ function renderAIWelcomeMessage() {
                         color: var(--text-secondary);
                         line-height: 1.6;
                     ">
-                        Just describe what you want to create. For example:
+                        Use <strong>Chat</strong> to calibrate and refine your idea, then <strong>Create</strong> to mint. Or describe what you want and click Create. For example:
                         <ul style="margin-top: 0.5rem; padding-left: 1.25rem; list-style: disc; color: var(--text-tertiary);">
                             <li style="margin-bottom: 0.25rem;">"Create an NFT called 'Sunset Dream' with description 'Beautiful artwork' priced at 0.5 SOL"</li>
                             <li style="margin-bottom: 0.25rem;">"Create a GeoNFT at Big Ben in London"</li>
@@ -275,9 +284,39 @@ function renderUserMessage(message) {
 }
 
 /**
- * Render AI loading message
+ * Render assistant message (calibration chat) with "Use in Create" link
  */
-function renderAILoadingMessage() {
+function renderAssistantMessage(content, index) {
+    return `
+        <div style="display: flex; justify-content: flex-start;">
+            <div style="
+                max-width: 75%;
+                padding: 0.75rem 1rem;
+                background: rgba(34, 197, 94, 0.08);
+                border: 1px solid rgba(34, 197, 94, 0.2);
+                border-radius: 0.5rem 0.125rem 0.5rem 0.5rem;
+                color: var(--text-primary);
+                font-size: 0.875rem;
+                line-height: 1.5;
+                white-space: pre-wrap;
+            ">
+                ${escapeHtml(content || '')}
+                <div style="margin-top: 0.5rem;">
+                    <button type="button" onclick="useAssistantMessageInCreate(${index})" class="btn-text" style="font-size: 0.75rem; padding: 0;">
+                        Use in Create
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Render AI loading message
+ * @param {string} [text] - Optional label (default: "Parsing your request...")
+ */
+function renderAILoadingMessage(text) {
+    const label = text || 'Parsing your request...';
     return `
         <div style="
             display: flex;
@@ -302,7 +341,7 @@ function renderAILoadingMessage() {
                 color: var(--text-secondary);
                 font-size: 0.875rem;
             ">
-                Parsing your request...
+                ${escapeHtml(label)}
             </div>
         </div>
     `;
@@ -731,10 +770,8 @@ async function processAIRequest() {
         return;
     }
 
-    if (!aiNFTAssistantState.apiKey) {
-        showAIError('OpenAI API key not configured. Please configure it in settings.');
-        return;
-    }
+    // Note: API key check removed - the backend endpoint will handle AI parsing
+    // The /api/ai/parse-intent endpoint should be implemented in the backend
 
     aiNFTAssistantState.userInput = userInput;
     aiNFTAssistantState.isLoading = true;
@@ -771,12 +808,16 @@ async function callOpenAIAPI(userInput) {
     // Build context
     const context = buildAIContext();
     
-    // For now, we'll need to call a backend endpoint
-    // In production, this should be a secure backend call, not direct API call from frontend
-    const response = await fetch('/api/ai/parse-intent', {
+    // Call backend endpoint for AI intent parsing
+    // NOTE: This endpoint (/api/ai/parse-intent) needs to be implemented in the backend
+    const baseUrl = nftMintStudioState.baseUrl || window.location.origin;
+    const authToken = nftMintStudioState.authToken || window.authToken;
+    
+    const response = await fetch(`${baseUrl}/api/ai/parse-intent`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'Authorization': authToken ? `Bearer ${authToken}` : ''
         },
         body: JSON.stringify({
             userInput: userInput,
@@ -785,11 +826,107 @@ async function callOpenAIAPI(userInput) {
     });
 
     if (!response.ok) {
-        throw new Error('Failed to parse request');
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        const errorMessage = errorData.message || errorData.Message || 'Failed to parse request';
+        
+        // If endpoint doesn't exist (404), provide helpful error message
+        if (response.status === 404) {
+            throw new Error('AI parsing endpoint not found. The /api/ai/parse-intent endpoint needs to be implemented in the backend.');
+        }
+        
+        throw new Error(errorMessage);
     }
 
     const result = await response.json();
+    // Handle OASISResult format: { result: {...}, isError: false, message: "..." }
+    if (result.result) {
+        return result.result;
+    }
     return result;
+}
+
+/**
+ * Process calibration chat: send user message to /api/ai/chat and append assistant reply.
+ */
+async function processAIChatRequest() {
+    const inputField = document.getElementById('ai-input-field');
+    const userInput = (inputField?.value || '').trim();
+
+    if (!userInput) {
+        showAIError('Please enter a message to chat.');
+        return;
+    }
+
+    aiNFTAssistantState.chatMessages = aiNFTAssistantState.chatMessages || [];
+    aiNFTAssistantState.chatMessages.push({ role: 'user', content: userInput });
+    if (inputField) inputField.value = '';
+    aiNFTAssistantState.error = null;
+    aiNFTAssistantState.isChatLoading = true;
+    updateAIMessagesContainer();
+
+    try {
+        const reply = await callChatAPI();
+        aiNFTAssistantState.chatMessages.push({ role: 'assistant', content: reply });
+    } catch (e) {
+        console.error('Chat error:', e);
+        aiNFTAssistantState.error = e.message || 'Chat failed. Please try again.';
+    }
+    aiNFTAssistantState.isChatLoading = false;
+    updateAIMessagesContainer();
+}
+
+/**
+ * Call /api/ai/chat with current chat history. Returns assistant content string.
+ */
+async function callChatAPI() {
+    const context = buildAIContext();
+    const messages = (aiNFTAssistantState.chatMessages || []).map(m => ({ role: m.role, content: m.content || '' }));
+
+    if (typeof oasisAPI !== 'undefined' && oasisAPI.request) {
+        const data = await oasisAPI.request('/api/ai/chat', {
+            method: 'POST',
+            body: JSON.stringify({ messages, context })
+        });
+        if (data && data.isError) throw new Error(data.message || data.Message || 'Chat failed');
+        if (data && data.result && data.result.content) return data.result.content;
+        if (data && data.content) return data.content;
+        throw new Error(data.message || 'Invalid chat response');
+    }
+
+    const baseUrl = nftMintStudioState?.baseUrl || (() => {
+        const h = window.location.hostname;
+        const p = window.location.protocol;
+        if (h === 'localhost' || h === '127.0.0.1') return 'http://localhost:5003';
+        return p === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
+    })();
+    const authToken = nftMintStudioState?.authToken || (typeof window !== 'undefined' ? window.authToken : null);
+    const res = await fetch(`${baseUrl}/api/ai/chat`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': authToken ? `Bearer ${authToken}` : ''
+        },
+        body: JSON.stringify({ messages, context })
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: res.statusText }));
+        throw new Error(err.message || err.Message || 'Chat request failed');
+    }
+    const data = await res.json();
+    if (data.result && data.result.content) return data.result.content;
+    if (data.content) return data.content;
+    throw new Error(data.message || 'Invalid chat response');
+}
+
+/**
+ * Copy an assistant message into the Create input (for "Use in Create").
+ */
+function useAssistantMessageInCreate(index) {
+    const list = aiNFTAssistantState.chatMessages || [];
+    const m = list[index];
+    if (!m || m.role !== 'assistant') return;
+    const input = document.getElementById('ai-input-field');
+    if (input) input.value = m.content || '';
 }
 
 /**
@@ -881,7 +1018,7 @@ async function createNFTFromAIParams(params) {
     const avatar = getAvatar();
     const authToken = nftMintStudioState.authToken || window.authToken;
 
-    const response = await fetch(`${baseUrl}/api/nft/mint`, {
+    const response = await fetch(`${baseUrl}/api/nft/mint-nft`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -902,6 +1039,11 @@ async function createNFTFromAIParams(params) {
     
     // Show success message
     showAISuccess(`Successfully created NFT: ${result.result?.title || 'NFT'}`);
+    
+    // Show notification popup
+    if (typeof showNFTMintNotification === 'function' && result.result) {
+        showNFTMintNotification(result.result);
+    }
     
     // Clear the chat and show success
     setTimeout(() => {
@@ -970,6 +1112,12 @@ async function createGeoNFTFromAIParams(params) {
 
     const result = await response.json();
     showAISuccess(`Successfully created GeoNFT: ${result.result?.title || 'GeoNFT'}`);
+    
+    // Show notification popup
+    if (typeof showNFTMintNotification === 'function' && result.result) {
+        showNFTMintNotification(result.result);
+    }
+    
     setTimeout(() => clearAIChat(), 2000);
 }
 
@@ -1181,18 +1329,28 @@ async function showNearbyGeoNFTsFromAIParams(params) {
 }
 
 /**
+ * Build HTML for the messages container (chat thread, create user, loadings, parsed, error)
+ */
+function getAIMessagesContainerHTML() {
+    const chat = (aiNFTAssistantState.chatMessages || []).map((m, i) =>
+        m.role === 'user' ? renderUserMessage(m.content) : renderAssistantMessage(m.content, i)
+    ).join('');
+    const createUser = aiNFTAssistantState.userInput ? renderUserMessage(aiNFTAssistantState.userInput) : '';
+    const loading = aiNFTAssistantState.isChatLoading
+        ? renderAILoadingMessage('Chatting...')
+        : (aiNFTAssistantState.isLoading ? renderAILoadingMessage('Parsing your request...') : '');
+    const parsed = aiNFTAssistantState.parsedData ? renderParsedPreview(aiNFTAssistantState.parsedData) : '';
+    const err = aiNFTAssistantState.error ? renderErrorMessage(aiNFTAssistantState.error) : '';
+    return chat + createUser + loading + parsed + err;
+}
+
+/**
  * Update AI messages container
  */
 function updateAIMessagesContainer() {
     const container = document.getElementById('ai-messages-container');
     if (!container) return;
-
-    container.innerHTML = `
-        ${aiNFTAssistantState.userInput ? renderUserMessage(aiNFTAssistantState.userInput) : ''}
-        ${aiNFTAssistantState.isLoading ? renderAILoadingMessage() : ''}
-        ${aiNFTAssistantState.parsedData ? renderParsedPreview(aiNFTAssistantState.parsedData) : ''}
-        ${aiNFTAssistantState.error ? renderErrorMessage(aiNFTAssistantState.error) : ''}
-    `;
+    container.innerHTML = getAIMessagesContainerHTML();
 }
 
 /**
@@ -1200,7 +1358,7 @@ function updateAIMessagesContainer() {
  */
 function clearAIChat() {
     // Clear uploaded files and revoke object URLs
-    aiNFTAssistantState.uploadedFiles.forEach(fileData => {
+    (aiNFTAssistantState.uploadedFiles || []).forEach(fileData => {
         if (fileData.preview) {
             URL.revokeObjectURL(fileData.preview);
         }
@@ -1211,6 +1369,8 @@ function clearAIChat() {
     aiNFTAssistantState.parsedData = null;
     aiNFTAssistantState.error = null;
     aiNFTAssistantState.isLoading = false;
+    aiNFTAssistantState.isChatLoading = false;
+    aiNFTAssistantState.chatMessages = [];
     
     const inputField = document.getElementById('ai-input-field');
     if (inputField) inputField.value = '';
@@ -1480,6 +1640,24 @@ function renderFileUploadSection() {
                 >
                     Upload Image/Video
                 </button>
+                <button
+                    type="button"
+                    onclick="if(typeof showVideoGenerationModal === 'function') { showVideoGenerationModal('text-to-video'); } else { alert('Video generation available in NFT Mint Studio'); }"
+                    style="
+                        padding: 0.5rem 1rem;
+                        background: rgba(59, 130, 246, 0.2);
+                        border: 1px solid rgba(59, 130, 246, 0.5);
+                        border-radius: 0.375rem;
+                        color: var(--text-primary);
+                        font-size: 0.875rem;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                    "
+                    onmouseover="this.style.background='rgba(59, 130, 246, 0.3)';"
+                    onmouseout="this.style.background='rgba(59, 130, 246, 0.2)';"
+                >
+                    🎬 Generate Video
+                </button>
                 <select
                     id="upload-provider-select"
                     style="
@@ -1529,7 +1707,7 @@ async function handleFileUpload(event) {
             formData.append('file', file);
             formData.append('provider', aiNFTAssistantState.uploadProvider || 'PinataOASIS');
 
-            const response = await fetch(`${baseUrl}/api/file/upload`, {
+            const response = await fetch(`${baseUrl}/api/files/upload`, {
                 method: 'POST',
                 headers: {
                     'Authorization': authToken ? `Bearer ${authToken}` : ''
@@ -1684,6 +1862,8 @@ function removeUploadedFile(index) {
 if (typeof window !== 'undefined') {
     window.renderAINFTAssistant = renderAINFTAssistant;
     window.processAIRequest = processAIRequest;
+    window.processAIChatRequest = processAIChatRequest;
+    window.useAssistantMessageInCreate = useAssistantMessageInCreate;
     window.createNFTFromAI = createNFTFromAI;
     window.executeAIIntent = executeAIIntent;
     window.clearAIChat = clearAIChat;

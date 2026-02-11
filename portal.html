@@ -3999,6 +3999,116 @@
             justify-content: center;
         }
 
+        /* Quest SDK hero card – logo, silver glow, popup */
+        .developer-quest-sdk-card {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 0 24px rgba(192, 192, 212, 0.15), 0 0 48px rgba(192, 192, 212, 0.08);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+        }
+        .developer-quest-sdk-card:hover {
+            box-shadow: 0 0 32px rgba(192, 192, 212, 0.2), 0 0 56px rgba(192, 192, 212, 0.1);
+        }
+        .developer-quest-sdk-card::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(192, 192, 212, 0.25), rgba(192, 192, 212, 0.05));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        .developer-quest-sdk-logo {
+            height: 48px;
+            width: auto;
+            margin-bottom: 1rem;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .developer-quest-sdk-title {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+        .developer-quest-sdk-subheader {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            max-width: 520px;
+            margin: 0 auto 1.5rem;
+            line-height: 1.5;
+        }
+        .developer-quest-sdk-card .developer-quest-sdk-cta {
+            font-size: 0.8125rem;
+            color: var(--text-tertiary);
+            margin-top: 1rem;
+        }
+        .developer-quest-sdk-card .developer-sdk-actions {
+            margin-top: 1.25rem;
+        }
+        .developer-quest-sdk-card .developer-sdk-actions a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .developer-quest-sdk-card .developer-sdk-actions a.quest-sdk-btn-primary {
+            background: rgba(255, 255, 255, 0.95);
+            color: #0a0a0a;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+        }
+        .developer-quest-sdk-card .developer-sdk-actions a.quest-sdk-btn-primary:hover {
+            background: #fff;
+            color: #0a0a0a;
+        }
+        .developer-quest-sdk-card .developer-sdk-actions a.quest-sdk-btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .developer-quest-sdk-card .developer-sdk-actions a.quest-sdk-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        .quest-sdk-modal-body-section {
+            margin-bottom: 2rem;
+        }
+        .quest-sdk-modal-body-section:last-child {
+            margin-bottom: 0;
+        }
+        .quest-sdk-modal-body-section h4 {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .quest-sdk-modal-body-section .developer-code-block {
+            margin-bottom: 0;
+        }
+        .quest-sdk-modal-body-section .developer-code-block pre {
+            padding: 1.25rem;
+            font-size: 0.875rem;
+        }
+
         .developer-examples-list {
             display: flex;
             flex-direction: column;
@@ -4342,6 +4452,9 @@
             justify-content: center;
             z-index: 10000;
             padding: 2rem;
+        }
+        .developer-modal.hidden {
+            display: none;
         }
 
         .developer-modal-content {
@@ -7154,8 +7267,10 @@
             <button class="portal-tab" data-tab="nfts" onclick="switchTab('nfts')">NFTs</button>
             <button class="portal-tab" data-tab="nft-gallery" onclick="switchTab('nft-gallery')">NFT Gallery</button>
             <button class="portal-tab" data-tab="star" onclick="switchTab('star')">STAR</button>
+            <button class="portal-tab" data-tab="games" onclick="switchTab('games')">Games</button>
             <button class="portal-tab" data-tab="agents" onclick="switchTab('agents')">Agents</button>
             <button class="portal-tab" data-tab="data" onclick="switchTab('data')">Data</button>
+            <button class="portal-tab" data-tab="developer" onclick="switchTab('developer')">Developer</button>
             <button class="portal-tab" data-tab="settings" onclick="switchTab('settings')">Settings</button>
         </div>
     </div>
@@ -7368,6 +7483,13 @@
             </div>
         </div>
 
+        <!-- Games Tab (multi-game dashboard: avatar, karma, quests, play links with STAR auth) -->
+        <div id="tab-games" class="portal-tab-content" style="display: none;">
+            <div id="games-dashboard-content">
+                <div class="empty-state"><p class="empty-state-text">Loading games...</p></div>
+            </div>
+        </div>
+
         <!-- Agents Tab -->
         <div id="tab-agents" class="portal-tab-content" style="display: none;">
             <div id="agents-dashboard-content">
@@ -7411,7 +7533,71 @@
                 <p class="portal-section-subtitle">Manage API keys, view usage stats, and access developer resources</p>
             </div>
             <div id="developer-tools-content" class="developer-tools-container">
-                <!-- Content will be loaded by developer-tools.js -->
+                <div class="developer-section">
+                    <div class="developer-section-header">
+                        <div>
+                            <h3 class="developer-section-title">SDKs</h3>
+                            <p class="developer-section-subtitle">Connect your app or game to OASIS avatar and quests</p>
+                        </div>
+                    </div>
+                    <div class="developer-sdks-grid">
+                        <div class="developer-quest-sdk-card" onclick="openQuestSdkModal()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); openQuestSdkModal(); }">
+                            <img src="oasis-logo.png" alt="OASIS" class="developer-quest-sdk-logo" onerror="this.style.display='none';">
+                            <div class="developer-quest-sdk-title">Quest SDK</div>
+                            <div class="developer-sdk-version">@oasis/quest-sdk</div>
+                            <p class="developer-quest-sdk-subheader">Connect your open-source game to the OASIS avatar and cross-game quest system. One identity, karma and quests that persist across games.</p>
+                            <p class="developer-quest-sdk-cta">Click for how to use</p>
+                            <div class="developer-sdk-actions" onclick="event.stopPropagation()">
+                                <a href="https://github.com/NextGenSoftware-OASIS/OASIS_CLEAN/tree/main/QuestSDK" target="_blank" rel="noopener" class="quest-sdk-btn-primary">GitHub</a>
+                                <a href="#" onclick="event.preventDefault(); switchTab('games'); return false;" class="quest-sdk-btn-secondary">Games tab</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quest SDK popup (how to use) -->
+                    <div id="quest-sdk-modal" class="developer-modal hidden" onclick="if(event.target===this) closeQuestSdkModal()" role="dialog" aria-modal="true" aria-labelledby="quest-sdk-modal-title">
+                        <div class="developer-modal-content developer-modal-large" onclick="event.stopPropagation()">
+                            <div class="developer-modal-header">
+                                <h3 id="quest-sdk-modal-title">Quest SDK — How to use</h3>
+                                <button type="button" class="developer-modal-close" onclick="closeQuestSdkModal()" aria-label="Close">&times;</button>
+                            </div>
+                            <div class="developer-modal-body" style="padding: 2rem;">
+                                <p style="color: var(--text-secondary); margin-bottom: 2rem; line-height: 1.6;">Connect your game to the OASIS avatar and cross-game quests. When players launch from the portal, they get <code>onode</code> and <code>token</code> in the URL; use the SDK to read config and report objectives.</p>
+                                <div class="quest-sdk-modal-body-section">
+                                    <h4>Install</h4>
+                                    <div class="developer-code-block">
+                                        <pre style="margin: 0; padding: 1.25rem; font-size: 0.875rem; overflow-x: auto;"><code>npm install @oasis/quest-sdk</code></pre>
+                                    </div>
+                                </div>
+                                <div class="quest-sdk-modal-body-section">
+                                    <h4>Quick example</h4>
+                                    <div class="developer-code-block">
+                                        <pre style="margin: 0; padding: 1.25rem; font-size: 0.875rem; overflow-x: auto; white-space: pre-wrap;"><code>const config = OASISQuestSDK.getConfig();
+if (config) {
+  const result = await OASISQuestSDK.completeObjective(config, 'isocity', 'population_100');
+  if (result.completed) console.log('Quest completed!');
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="developer-modal-footer">
+                                <a href="https://github.com/NextGenSoftware-OASIS/OASIS_CLEAN/tree/main/QuestSDK" target="_blank" rel="noopener" class="developer-btn-primary" style="text-decoration: none;">GitHub</a>
+                                <button type="button" class="developer-btn-secondary" onclick="closeQuestSdkModal()">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="developer-section">
+                    <div class="developer-section-header">
+                        <div>
+                            <h3 class="developer-section-title">API &amp; Resources</h3>
+                            <p class="developer-section-subtitle">API keys, endpoints, and more developer tools coming soon</p>
+                        </div>
+                    </div>
+                    <div class="developer-empty-state">
+                        <p style="color: var(--text-secondary);">Manage API keys, view usage stats, and access full docs here. Check back for updates.</p>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -7666,18 +7852,11 @@
         // Determine API base URL
         const getAPIBaseURL = () => {
             const hostname = window.location.hostname;
-            const protocol = window.location.protocol; // Get current protocol (http: or https:)
-            
+            const protocol = window.location.protocol;
             if (hostname === 'localhost' || hostname === '127.0.0.1') {
                 return 'https://localhost:5004';
             }
-            
-            // Use HTTPS if the page is served over HTTPS, otherwise HTTP
-            // This prevents mixed content errors
-            if (protocol === 'https:') {
-                return 'https://api.oasisweb4.com';
-            }
-            return 'http://api.oasisweb4.com';
+            return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
         };
         
         // Create fallback authAPI - always create it first, then replace if oasisAPI loads
@@ -7689,15 +7868,17 @@
                 },
                 async login(username, password) {
                     try {
-                        // Force HTTPS if page is HTTPS to prevent mixed content errors
-                        // Check protocol directly - don't rely on any functions
+                        // Use local API when on localhost, otherwise production
+                        const hostname = window.location.hostname;
                         const currentProtocol = window.location.protocol;
                         const isHTTPS = currentProtocol === 'https:' || window.location.href.startsWith('https://');
                         
-                        // ALWAYS use HTTPS if page is HTTPS - no exceptions
-                        const apiBaseURL = isHTTPS 
-                            ? 'https://api.oasisweb4.com'
-                            : 'http://api.oasisweb4.com';
+                        let apiBaseURL;
+                        if (hostname === 'localhost' || hostname === '127.0.0.1') {
+                            apiBaseURL = isHTTPS ? 'https://localhost:5004' : 'http://localhost:5003';
+                        } else {
+                            apiBaseURL = isHTTPS ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
+                        }
                         
                         console.log('🔐 Login attempt:', {
                             apiBaseURL: apiBaseURL,
@@ -7823,15 +8004,17 @@
                             privacyMode: registrationData.privacyMode || false
                         };
 
-                        // Force HTTPS if page is HTTPS to prevent mixed content errors
-                        // Check protocol directly - don't rely on any functions
+                        // Use local API when on localhost, otherwise production
+                        const hostname = window.location.hostname;
                         const currentProtocol = window.location.protocol;
                         const isHTTPS = currentProtocol === 'https:' || window.location.href.startsWith('https://');
                         
-                        // ALWAYS use HTTPS if page is HTTPS - no exceptions
-                        const apiBaseURL = isHTTPS 
-                            ? 'https://api.oasisweb4.com'
-                            : 'http://api.oasisweb4.com';
+                        let apiBaseURL;
+                        if (hostname === 'localhost' || hostname === '127.0.0.1') {
+                            apiBaseURL = isHTTPS ? 'https://localhost:5004' : 'http://localhost:5003';
+                        } else {
+                            apiBaseURL = isHTTPS ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
+                        }
                         
                         console.log('🔐 Register attempt:', {
                             apiBaseURL: apiBaseURL,
@@ -8009,6 +8192,20 @@
             getAvatar() {
                 const auth = this.getAuth();
                 return auth ? auth.avatar : null;
+            },
+            
+            getAvatarId() {
+                const auth = this.getAuth();
+                if (!auth) return null;
+                // Check top-level auth
+                if (auth.avatarId) return auth.avatarId;
+                if (auth.id) return auth.id;
+                // Check nested avatar
+                const avatar = auth.avatar;
+                if (avatar) {
+                    return avatar.avatarId || avatar.id || avatar.AvatarId || null;
+                }
+                return null;
             },
             
             getToken() {
@@ -8340,14 +8537,18 @@
     <script src="data-management.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="bridge.js"></script>
-    <script src="developer-tools.js"></script>
+    <script src="developer-tools.js?v=2"></script>
     <script src="oracle.js"></script>
     <script src="ai-nft-assistant.js"></script>
+    <script src="notifications.js"></script>
     <script src="nft-gallery.js"></script>
+    <script src="nft-agent-chat.js"></script>
+    <script src="nft-gate.js"></script>
     <script src="nft-mint-studio.js"></script>
     <script src="star-api-config.js"></script>
     <script src="api/starApiClient.js"></script>
     <script src="star-dashboard.js"></script>
+    <script src="games-dashboard.js"></script>
     <script src="quest-interface.js"></script>
     <script src="quest-builder.js"></script>
     <script src="mission-interface.js"></script>
@@ -8454,25 +8655,32 @@
                 if (avatarId && typeof isTabAccessible === 'function') {
                     const accessible = await isTabAccessible(avatarId, tabName);
                     if (!accessible) {
-                        // Show locked message
-                        const selectedContent = document.getElementById(`tab-${tabName}`);
-                        if (selectedContent) {
-                            const featureDef = Object.values(window.FEATURE_NFTS || {}).find(f => f.unlocks.tab === tabName);
-                            if (featureDef) {
-                                selectedContent.innerHTML = `
+                        const featureDef = Object.values(window.FEATURE_NFTS || {}).find(f => f && f.unlocks && f.unlocks.tab === tabName);
+                        if (featureDef) {
+                            // Switch to the tab so the user sees the locked message; replace only the main content area so loaders can re-init when access is granted later
+                            document.querySelectorAll('.portal-tab-content').forEach(c => { c.style.display = 'none'; });
+                            document.querySelectorAll('.portal-tab').forEach(t => t.classList.remove('active'));
+                            const selectedContent = document.getElementById(`tab-${tabName}`);
+                            const selectedTab = document.querySelector(`[data-tab="${tabName}"]`);
+                            if (selectedContent) {
+                                selectedContent.style.display = 'block';
+                                const container = selectedContent.querySelector('[id$="-content"]') || selectedContent.firstElementChild || selectedContent;
+                                container.innerHTML = `
                                     <div class="feature-locked" style="text-align: center; padding: 4rem 2rem;">
                                         <h2 style="margin-bottom: 1rem;">Feature Locked</h2>
                                         <p style="color: var(--text-secondary); margin-bottom: 2rem;">
-                                            This feature requires the <strong>${featureDef.name}</strong> NFT
+                                            This feature requires the <strong>${featureDef.name}</strong> NFT in your gallery.
                                         </p>
-                                        <p style="color: var(--text-tertiary); font-size: 0.875rem;">
+                                        <p style="color: var(--text-tertiary); font-size: 0.875rem; max-width: 420px; margin: 0 auto 1.5rem;">
                                             ${featureDef.description}
                                         </p>
+                                        <a href="#" onclick="switchTab('nfts'); return false;" class="btn-primary" style="display: inline-block;">Go to NFTs</a>
                                     </div>
                                 `;
                             }
+                            if (selectedTab) selectedTab.classList.add('active');
+                            return;
                         }
-                        return;
                     }
                 }
             } catch (error) {
@@ -8664,6 +8872,19 @@
                     }
                 }
             }
+
+            // Load Games dashboard if switching to games tab (multi-game: avatar, karma, play with STAR auth)
+            if (tabName === 'games') {
+                if (typeof loadGamesDashboard === 'function') {
+                    loadGamesDashboard();
+                } else {
+                    console.error('loadGamesDashboard function not found. games-dashboard.js may not be loaded.');
+                    const container = document.getElementById('games-dashboard-content');
+                    if (container) {
+                        container.innerHTML = '<div class="portal-section"><p class="empty-state-text">Games dashboard script not loaded. Please refresh.</p></div>';
+                    }
+                }
+            }
             
             // Load Wallet module if switching to wallets tab
             if (tabName === 'wallets') {
@@ -8688,6 +8909,23 @@
         
         // Ensure switchTab is available globally
         window.switchTab = switchTab;
+
+        function openQuestSdkModal() {
+            const modal = document.getElementById('quest-sdk-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+        function closeQuestSdkModal() {
+            const modal = document.getElementById('quest-sdk-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+        window.openQuestSdkModal = openQuestSdkModal;
+        window.closeQuestSdkModal = closeQuestSdkModal;
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const m = document.getElementById('quest-sdk-modal');
+                if (m && !m.classList.contains('hidden')) closeQuestSdkModal();
+            }
+        });
 
         function copyToClipboard(elementId) {
             const element = document.getElementById(elementId);

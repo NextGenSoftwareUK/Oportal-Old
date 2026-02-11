@@ -32,17 +32,10 @@ function getSTARAPIBaseURL() {
 function getOASISAPIBaseURL() {
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    
-    // Development environment
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'https://localhost:5000'; // OASIS API dev port
+        return 'http://localhost:5003';
     }
-    
-    // Production environment
-    if (protocol === 'https:') {
-        return 'https://api.oasisplatform.world';
-    }
-    return 'http://api.oasisplatform.world';
+    return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
 }
 
 /**

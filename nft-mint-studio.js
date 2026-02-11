@@ -222,12 +222,9 @@ function getNFTMintStudioBaseURL() {
     if (typeof oasisAPI !== 'undefined' && oasisAPI.baseURL) {
         return oasisAPI.baseURL;
     }
-    // Fallback to local detection
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'https://localhost:5004';
-    }
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return 'http://localhost:5003';
     return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
 }
 
@@ -1246,6 +1243,56 @@ function renderAssetsStep() {
                         style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-family: inherit; font-size: 0.875rem;"
                     />
                 </div>
+                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">🎬 Generate Video with AI</label>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button
+                            type="button"
+                            onclick="showVideoGenerationModal('text-to-video')"
+                            style="
+                                flex: 1;
+                                min-width: 150px;
+                                padding: 0.75rem 1rem;
+                                background: rgba(59, 130, 246, 0.2);
+                                border: 1px solid rgba(59, 130, 246, 0.5);
+                                border-radius: 0.5rem;
+                                color: var(--text-primary);
+                                font-size: 0.875rem;
+                                cursor: pointer;
+                                transition: all 0.2s;
+                            "
+                            onmouseover="this.style.background='rgba(59, 130, 246, 0.3)'; this.style.borderColor='rgba(59, 130, 246, 0.7)';"
+                            onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.borderColor='rgba(59, 130, 246, 0.5)';"
+                        >
+                            📝 Text to Video
+                        </button>
+                        <button
+                            type="button"
+                            onclick="showVideoGenerationModal('image-to-video')"
+                            disabled="${!nftMintStudioState.assetDraft.imageUrl ? 'true' : ''}"
+                            style="
+                                flex: 1;
+                                min-width: 150px;
+                                padding: 0.75rem 1rem;
+                                background: ${nftMintStudioState.assetDraft.imageUrl ? 'rgba(139, 92, 246, 0.2)' : 'rgba(0, 0, 0, 0.2)'};
+                                border: 1px solid ${nftMintStudioState.assetDraft.imageUrl ? 'rgba(139, 92, 246, 0.5)' : 'rgba(255, 255, 255, 0.1)'};
+                                border-radius: 0.5rem;
+                                color: ${nftMintStudioState.assetDraft.imageUrl ? 'var(--text-primary)' : 'var(--text-tertiary)'};
+                                font-size: 0.875rem;
+                                cursor: ${nftMintStudioState.assetDraft.imageUrl ? 'pointer' : 'not-allowed'};
+                                transition: all 0.2s;
+                                opacity: ${nftMintStudioState.assetDraft.imageUrl ? '1' : '0.5'};
+                            "
+                            onmouseover="${nftMintStudioState.assetDraft.imageUrl ? "this.style.background='rgba(139, 92, 246, 0.3)'; this.style.borderColor='rgba(139, 92, 246, 0.7)';" : ''}"
+                            onmouseout="${nftMintStudioState.assetDraft.imageUrl ? "this.style.background='rgba(139, 92, 246, 0.2)'; this.style.borderColor='rgba(139, 92, 246, 0.5)';" : ''}"
+                        >
+                            🖼️ Image to Video
+                        </button>
+                    </div>
+                    <p style="color: var(--text-tertiary); font-size: 0.75rem; margin-top: 0.5rem;">
+                        Generate AI videos using LTX.io. Upload the generated video as your NFT asset.
+                    </p>
+                </div>
             </div>
 
             <!-- Thumbnail Upload (Optional) -->
@@ -1646,6 +1693,11 @@ async function handleNFTMint() {
                 }
                 
                 messageEl.innerHTML = successMessage;
+            }
+            
+            // Show notification popup
+            if (typeof showNFTMintNotification === 'function') {
+                showNFTMintNotification(response.result);
             }
         } else {
             throw new Error(response.message || 'Mint failed');
@@ -2219,6 +2271,462 @@ function showNFTMetadataHint() {
     document.body.appendChild(modal);
 }
 
+/**
+ * Show video generation modal
+ */
+function showVideoGenerationModal(mode) {
+    // Remove existing modal if any
+    const existingModal = document.getElementById('video-generation-modal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'video-generation-modal';
+    modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        backdrop-filter: blur(10px);
+    `;
+
+    const isImageToVideo = mode === 'image-to-video';
+    const imageUrl = nftMintStudioState.assetDraft.imageUrl || '';
+
+    modal.innerHTML = `
+        <div style="
+            background: rgba(20, 20, 30, 0.95);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        ">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--text-primary); font-size: 1.25rem; font-weight: 600; margin: 0;">
+                    ${isImageToVideo ? '🖼️ Image to Video' : '📝 Text to Video'}
+                </h3>
+                <button
+                    onclick="document.getElementById('video-generation-modal').remove()"
+                    style="
+                        background: rgba(255, 255, 255, 0.1);
+                        border: none;
+                        border-radius: 50%;
+                        width: 2rem;
+                        height: 2rem;
+                        color: var(--text-primary);
+                        cursor: pointer;
+                        font-size: 1.5rem;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    "
+                >×</button>
+            </div>
+
+            ${isImageToVideo && imageUrl ? `
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Source Image</label>
+                    <img src="${imageUrl}" alt="Source Image" style="width: 100%; max-height: 200px; object-fit: contain; border-radius: 0.5rem; border: 1px solid var(--border-color);" />
+                </div>
+            ` : ''}
+
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                ${!isImageToVideo ? `
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Video Prompt</label>
+                        <textarea
+                            id="video-prompt-input"
+                            placeholder="Describe the video you want to generate... (e.g., 'A serene sunset over mountains with birds flying')"
+                            style="
+                                width: 100%;
+                                min-height: 100px;
+                                padding: 0.75rem;
+                                border-radius: 0.5rem;
+                                border: 1px solid var(--border-color);
+                                background: rgba(0, 0, 0, 0.3);
+                                color: var(--text-primary);
+                                font-family: inherit;
+                                font-size: 0.875rem;
+                                resize: vertical;
+                            "
+                        ></textarea>
+                    </div>
+                ` : `
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Motion Prompt (Optional)</label>
+                        <textarea
+                            id="video-motion-prompt-input"
+                            placeholder="Describe how you want the image to animate... (e.g., 'Gentle camera pan across the scene, birds flying in the distance')"
+                            style="
+                                width: 100%;
+                                min-height: 80px;
+                                padding: 0.75rem;
+                                border-radius: 0.5rem;
+                                border: 1px solid var(--border-color);
+                                background: rgba(0, 0, 0, 0.3);
+                                color: var(--text-primary);
+                                font-family: inherit;
+                                font-size: 0.875rem;
+                                resize: vertical;
+                            "
+                        ></textarea>
+                    </div>
+                `}
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Model</label>
+                        <select
+                            id="video-model-select"
+                            style="
+                                width: 100%;
+                                padding: 0.75rem;
+                                border-radius: 0.5rem;
+                                border: 1px solid var(--border-color);
+                                background: rgba(0, 0, 0, 0.3);
+                                color: var(--text-primary);
+                                font-family: inherit;
+                                font-size: 0.875rem;
+                            "
+                        >
+                            <option value="ltx-2-fast" selected>LTX-2 Fast (Faster)</option>
+                            <option value="ltx-2-pro">LTX-2 Pro (Higher Quality)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Duration (seconds)</label>
+                        <input
+                            type="number"
+                            id="video-duration-input"
+                            min="1"
+                            max="20"
+                            value="5"
+                            style="
+                                width: 100%;
+                                padding: 0.75rem;
+                                border-radius: 0.5rem;
+                                border: 1px solid var(--border-color);
+                                background: rgba(0, 0, 0, 0.3);
+                                color: var(--text-primary);
+                                font-family: inherit;
+                                font-size: 0.875rem;
+                            "
+                        />
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Resolution</label>
+                        <select
+                            id="video-resolution-select"
+                            style="
+                                width: 100%;
+                                padding: 0.75rem;
+                                border-radius: 0.5rem;
+                                border: 1px solid var(--border-color);
+                                background: rgba(0, 0, 0, 0.3);
+                                color: var(--text-primary);
+                                font-family: inherit;
+                                font-size: 0.875rem;
+                            "
+                        >
+                            <option value="1920x1080" selected>1920x1080 (Full HD)</option>
+                            <option value="3840x2160">3840x2160 (4K)</option>
+                            <option value="1280x720">1280x720 (HD)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Aspect Ratio</label>
+                        <select
+                            id="video-aspect-ratio-select"
+                            style="
+                                width: 100%;
+                                padding: 0.75rem;
+                                border-radius: 0.5rem;
+                                border: 1px solid var(--border-color);
+                                background: rgba(0, 0, 0, 0.3);
+                                color: var(--text-primary);
+                                font-family: inherit;
+                                font-size: 0.875rem;
+                            "
+                        >
+                            <option value="16:9" selected>16:9 (Widescreen)</option>
+                            <option value="9:16">9:16 (Vertical)</option>
+                            <option value="1:1">1:1 (Square)</option>
+                            <option value="4:3">4:3 (Classic)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="video-generation-status" style="display: none; padding: 1rem; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 0.5rem; color: var(--text-primary); font-size: 0.875rem;">
+                    <div class="loading-spinner" style="display: inline-block; margin-right: 0.5rem;"></div>
+                    <span id="video-generation-status-text">Generating video...</span>
+                </div>
+
+                <div id="video-generation-preview" style="display: none; margin-top: 1rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 0.5rem;">Generated Video</label>
+                    <video
+                        id="generated-video-preview"
+                        controls
+                        style="
+                            width: 100%;
+                            border-radius: 0.5rem;
+                            border: 1px solid var(--border-color);
+                            background: rgba(0, 0, 0, 0.3);
+                        "
+                    ></video>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                    <button
+                        type="button"
+                        onclick="generateVideoWithLTX('${mode}')"
+                        id="generate-video-btn"
+                        style="
+                            flex: 1;
+                            padding: 0.75rem 1.5rem;
+                            background: rgba(59, 130, 246, 0.8);
+                            border: none;
+                            border-radius: 0.5rem;
+                            color: white;
+                            font-size: 0.875rem;
+                            font-weight: 500;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                        "
+                        onmouseover="this.style.background='rgba(59, 130, 246, 1)';"
+                        onmouseout="this.style.background='rgba(59, 130, 246, 0.8)';"
+                    >
+                        Generate Video
+                    </button>
+                    <button
+                        type="button"
+                        onclick="useGeneratedVideo()"
+                        id="use-video-btn"
+                        disabled
+                        style="
+                            flex: 1;
+                            padding: 0.75rem 1.5rem;
+                            background: rgba(34, 197, 94, 0.3);
+                            border: 1px solid rgba(34, 197, 94, 0.5);
+                            border-radius: 0.5rem;
+                            color: var(--text-secondary);
+                            font-size: 0.875rem;
+                            font-weight: 500;
+                            cursor: not-allowed;
+                            opacity: 0.5;
+                        "
+                    >
+                        Use This Video
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+}
+
+// Store generated video URL
+let generatedVideoUrl = null;
+
+/**
+ * Generate video with LTX
+ */
+async function generateVideoWithLTX(mode) {
+    const statusEl = document.getElementById('video-generation-status');
+    const statusTextEl = document.getElementById('video-generation-status-text');
+    const previewEl = document.getElementById('video-generation-preview');
+    const videoPreviewEl = document.getElementById('generated-video-preview');
+    const generateBtn = document.getElementById('generate-video-btn');
+    const useBtn = document.getElementById('use-video-btn');
+
+    try {
+        // Show status
+        statusEl.style.display = 'block';
+        statusTextEl.textContent = 'Generating video... This may take a few minutes.';
+        previewEl.style.display = 'none';
+        generateBtn.disabled = true;
+        generateBtn.textContent = 'Generating...';
+        useBtn.disabled = true;
+
+        const isImageToVideo = mode === 'image-to-video';
+        const prompt = isImageToVideo 
+            ? document.getElementById('video-motion-prompt-input')?.value || ''
+            : document.getElementById('video-prompt-input')?.value || '';
+        
+        if (!isImageToVideo && !prompt.trim()) {
+            throw new Error('Please enter a video prompt');
+        }
+
+        const model = document.getElementById('video-model-select')?.value || 'ltx-2-fast';
+        const duration = parseInt(document.getElementById('video-duration-input')?.value || '5');
+        const resolution = document.getElementById('video-resolution-select')?.value || '1920x1080';
+        const aspectRatio = document.getElementById('video-aspect-ratio-select')?.value || '16:9';
+
+        // Get base URL and auth token
+        const baseUrl = getNFTMintStudioBaseURL();
+        refreshNFTMintStudioAuth();
+        const authToken = nftMintStudioState.authToken;
+
+        if (!authToken) {
+            throw new Error('Please authenticate first');
+        }
+
+        // Prepare request payload
+        const payload = {
+            prompt: isImageToVideo ? prompt : prompt,
+            model: model,
+            duration: duration,
+            resolution: resolution,
+            aspectRatio: aspectRatio,
+            fps: 24
+        };
+
+        if (isImageToVideo) {
+            const imageUrl = nftMintStudioState.assetDraft.imageUrl;
+            if (!imageUrl) {
+                throw new Error('Please upload an image first');
+            }
+            payload.imageUrl = imageUrl;
+        }
+
+        // Call video generation API
+        // Note: This endpoint wraps the MCP ltx_generate_video tool
+        // The backend endpoint should call the MCP tool and return the video
+        let response;
+        try {
+            response = await fetch(`${baseUrl}/api/video/generate`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${authToken}`
+                },
+                body: JSON.stringify({
+                    mode: mode,
+                    ...payload
+                })
+            });
+        } catch (error) {
+            // If endpoint doesn't exist, provide helpful error
+            if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                throw new Error('Video generation endpoint not available. Please ensure the backend API endpoint `/api/video/generate` is implemented to wrap the MCP ltx_generate_video tool.');
+            }
+            throw error;
+        }
+
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ message: response.statusText }));
+            throw new Error(error.message || `Failed to generate video: ${response.statusText}`);
+        }
+
+        const result = await response.json();
+        
+        // Handle response - could be videoBase64 or videoUrl
+        let videoDataUrl = null;
+        if (result.videoBase64) {
+            videoDataUrl = `data:video/mp4;base64,${result.videoBase64}`;
+        } else if (result.videoUrl) {
+            videoDataUrl = result.videoUrl;
+        } else if (result.result?.videoBase64) {
+            videoDataUrl = `data:video/mp4;base64,${result.result.videoBase64}`;
+        } else if (result.result?.videoUrl) {
+            videoDataUrl = result.result.videoUrl;
+        } else {
+            throw new Error('No video data in response');
+        }
+
+        // Show preview
+        videoPreviewEl.src = videoDataUrl;
+        previewEl.style.display = 'block';
+        statusEl.style.display = 'none';
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Generate Video';
+        useBtn.disabled = false;
+        useBtn.style.cursor = 'pointer';
+        useBtn.style.opacity = '1';
+        useBtn.style.background = 'rgba(34, 197, 94, 0.8)';
+        useBtn.style.color = 'white';
+
+        // Store for use
+        generatedVideoUrl = videoDataUrl;
+
+    } catch (error) {
+        console.error('Error generating video:', error);
+        statusEl.style.display = 'block';
+        statusEl.style.background = 'rgba(239, 68, 68, 0.1)';
+        statusEl.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+        statusTextEl.textContent = `Error: ${error.message}`;
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Generate Video';
+    }
+}
+
+/**
+ * Use generated video as NFT asset
+ */
+async function useGeneratedVideo() {
+    if (!generatedVideoUrl) {
+        alert('No video generated yet');
+        return;
+    }
+
+    try {
+        // If it's a data URL, we need to upload it first
+        if (generatedVideoUrl.startsWith('data:')) {
+            // Convert base64 to blob
+            const response = await fetch(generatedVideoUrl);
+            const blob = await response.blob();
+            const file = new File([blob], 'generated-video.mp4', { type: 'video/mp4' });
+            
+            // Upload the video
+            nftMintStudioState.assetDraft.imageUploading = true;
+            updateWizardStep();
+            
+            const uploadedUrl = await uploadNFTFile(file, 'video');
+            nftMintStudioState.assetDraft.imageUrl = uploadedUrl;
+            nftMintStudioState.assetDraft.imageFileName = 'generated-video.mp4';
+            nftMintStudioState.assetDraft.imageUploading = false;
+        } else {
+            // Direct URL
+            nftMintStudioState.assetDraft.imageUrl = generatedVideoUrl;
+            nftMintStudioState.assetDraft.imageFileName = 'generated-video.mp4';
+        }
+
+        // Close modal and update UI
+        document.getElementById('video-generation-modal')?.remove();
+        updateWizardStep();
+        
+        // Show success message
+        const messageEl = document.getElementById('nft-assets-message');
+        if (messageEl) {
+            messageEl.style.display = 'block';
+            messageEl.style.background = 'rgba(34, 197, 94, 0.1)';
+            messageEl.style.borderColor = 'rgba(34, 197, 94, 0.3)';
+            messageEl.style.color = 'var(--text-primary)';
+            messageEl.textContent = '✓ Video generated and set as NFT asset!';
+            setTimeout(() => {
+                messageEl.style.display = 'none';
+            }, 3000);
+        }
+    } catch (error) {
+        console.error('Error using generated video:', error);
+        alert(`Error: ${error.message}`);
+    }
+}
+
 // Export functions to window for global access
 if (typeof window !== 'undefined') {
     window.loadNFTMintStudio = loadNFTMintStudio;
@@ -2241,6 +2749,9 @@ if (typeof window !== 'undefined') {
     window.clearNFTImage = clearNFTImage;
     window.clearNFTThumbnail = clearNFTThumbnail;
     window.showNFTMetadataHint = showNFTMetadataHint;
+    window.showVideoGenerationModal = showVideoGenerationModal;
+    window.generateVideoWithLTX = generateVideoWithLTX;
+    window.useGeneratedVideo = useGeneratedVideo;
     window.nftMintStudioState = nftMintStudioState;
     window.SUPPORTED_CHAINS = SUPPORTED_CHAINS;
     

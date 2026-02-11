@@ -152,15 +152,10 @@ async function loadPriceData() {
 function getWalletAPIBaseURL() {
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'https://localhost:5004';  // Local API runs on HTTPS port 5004
+        return 'http://localhost:5003';
     }
-    
-    if (protocol === 'https:') {
-        return 'https://api.oasisplatform.world';
-    }
-    return 'http://api.oasisplatform.world';
+    return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
 }
 
 /**
@@ -2844,4 +2839,3 @@ window.addEventListener('oasis:auth:login', (event) => {
         }
     }, 100);
 });
-

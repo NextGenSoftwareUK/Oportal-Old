@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Content - OASIS Portal</title>
+    <meta name="description" content="Verify your content authenticity and protect against deepfakes">
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="shortcut icon" href="favicon.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="content-verification.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Portal Navigation -->
+    <nav class="portal-nav">
+        <div class="portal-nav-content">
+            <div class="portal-nav-left">
+                <a href="portal.html">
+                    <img src="oasis-logo.png" alt="OASIS" class="portal-nav-logo">
+                </a>
+                <span style="color: var(--text-secondary);">Content Verification</span>
+            </div>
+            <div class="portal-nav-right">
+                <a href="portal.html" class="btn-login">Back to Portal</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content-verification-page">
+        <!-- Header Section -->
+        <div class="portal-header">
+            <div class="portal-header-content">
+                <div class="portal-avatar-section" id="avatar-section">
+                    <div class="portal-avatar" id="avatar-display"></div>
+                    <div class="portal-info">
+                        <div class="portal-org">Content Creator</div>
+                        <div class="portal-name" id="avatar-name">Loading...</div>
+                        <div class="portal-meta">
+                            <span class="portal-badge plan" id="verification-stats">0 Verified</span>
+                            <span class="portal-id" id="avatar-id">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="portal-tabs">
+            <div class="portal-tabs-content">
+                <button class="portal-tab active" data-tab="upload">Upload & Verify</button>
+                <button class="portal-tab" data-tab="verified">My Verified Content</button>
+                <button class="portal-tab" data-tab="check">Verify Content</button>
+            </div>
+        </div>
+
+        <!-- Content Sections -->
+        <div class="portal-content">
+            <!-- Upload & Verify Tab -->
+            <div class="tab-content active" id="upload-tab">
+                <div class="portal-section">
+                    <div class="portal-section-header">
+                        <div>
+                            <h2 class="portal-section-title">Verify Your Content</h2>
+                            <p class="portal-section-subtitle">Protect your content from deepfakes with cryptographic verification</p>
+                        </div>
+                    </div>
+
+                    <!-- Upload Zone -->
+                    <div id="upload-zone-container"></div>
+
+                    <!-- Quick Actions -->
+                    <div class="quick-actions">
+                        <button class="quick-action-btn" onclick="contentVerification.openCamera()">
+                            <span class="action-text">Take Photo</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="contentVerification.openVideo()">
+                            <span class="action-text">Record Video</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="contentVerification.verifyFromUrl()">
+                            <span class="action-text">Verify from URL</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="contentVerification.openBatchUpload()">
+                            <span class="action-text">Batch Upload</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Verification Status (Hidden initially) -->
+                <div id="verification-status-container" style="display: none;"></div>
+            </div>
+
+            <!-- My Verified Content Tab -->
+            <div class="tab-content" id="verified-tab">
+                <div class="portal-section">
+                    <div class="portal-section-header">
+                        <div>
+                            <h2 class="portal-section-title">My Verified Content</h2>
+                            <p class="portal-section-subtitle">All your verified content in one place</p>
+                        </div>
+                        <div>
+                            <input type="text" 
+                                   id="search-verified" 
+                                   class="search-input" 
+                                   placeholder="Search verified content...">
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="content-filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="image">Images</button>
+                        <button class="filter-btn" data-filter="video">Videos</button>
+                        <button class="filter-btn" data-filter="document">Documents</button>
+                    </div>
+
+                    <!-- Verified Content Grid -->
+                    <div id="verified-content-grid" class="verified-content-grid">
+                        <div class="empty-state">
+                            <p class="empty-state-text">No verified content yet. Upload content to get started!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Verify Content Tab (Public Checker) -->
+            <div class="tab-content" id="check-tab">
+                <div class="portal-section">
+                    <div class="portal-section-header">
+                        <div>
+                            <h2 class="portal-section-title">Verify Content Authenticity</h2>
+                            <p class="portal-section-subtitle">Check if content is verified authentic</p>
+                        </div>
+                    </div>
+
+                    <!-- Public Verification Zone -->
+                    <div id="public-verify-zone-container"></div>
+
+                    <!-- Verification Result -->
+                    <div id="verification-result-container" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="api/oasisApi.js"></script>
+    <script src="content-verification.js"></script>
+</body>
+</html>

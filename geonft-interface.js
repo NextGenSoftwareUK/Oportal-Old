@@ -3,7 +3,12 @@
  */
 
 const geoNFTInterfaceState = {
-    baseUrl: window.location.origin,
+    baseUrl: (() => {
+        const h = window.location.hostname;
+        const p = window.location.protocol;
+        if (h === 'localhost' || h === '127.0.0.1') return 'https://localhost:5004';
+        return p === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
+    })(),
     authToken: null,
     avatarId: null,
     map: null,
@@ -176,13 +181,32 @@ function renderGeoNFTPlacementForm() {
                         color: var(--text-tertiary);
                         margin-bottom: 0.5rem;
                     ">GeoNFT ID</label>
-                    <input 
-                        type="text" 
-                        id="geonft-id-input"
-                        class="form-input"
-                        placeholder="Enter GeoNFT ID or select from your NFTs"
-                        required
-                    />
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input 
+                            type="text" 
+                            id="geonft-id-input"
+                            class="form-input"
+                            placeholder="Enter GeoNFT ID or select from your NFTs"
+                            required
+                            style="flex: 1;"
+                        />
+                        <button 
+                            type="button"
+                            class="btn-secondary"
+                            onclick="showNFTSelectorModal()"
+                            style="
+                                padding: 0.75rem 1rem;
+                                white-space: nowrap;
+                                display: flex;
+                                align-items: center;
+                                gap: 0.5rem;
+                            "
+                            title="Select from your NFTs"
+                        >
+                            <span>📋</span>
+                            <span>Select NFT</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div style="margin-bottom: 1rem;">
@@ -487,63 +511,211 @@ async function handleGeoNFTPlacement(event) {
         const latMicroDegrees = Math.round(geoNFTInterfaceState.selectedLocation.lat * 1000000);
         const longMicroDegrees = Math.round(geoNFTInterfaceState.selectedLocation.lng * 1000000);
 
-        const response = await fetch(`${geoNFTInterfaceState.baseUrl}/api/nft/place-geo-nft`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': authToken ? `Bearer ${authToken}` : ''
-            },
-            body: JSON.stringify({
-                originalOASISNFTId: geoNFTId,
-                lat: latMicroDegrees,
-                long: longMicroDegrees,
-                allowOtherPlayersToAlsoCollect: allowOthers,
-                permSpawn: false,
-                globalSpawnQuantity: 1,
-                playerSpawnQuantity: 1,
-                respawnDurationInSeconds: 0,
-                geoNFTMetaDataProvider: 'MongoDBOASIS',
-                placedByAvatarId: avatarId
-            })
-        });
-
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Failed to place GeoNFT');
+        // Ensure baseUrl is set
+        if (!geoNFTInterfaceState.baseUrl) {
+            const protocol = window.location.protocol;
+            const h = window.location.hostname;
+            geoNFTInterfaceState.baseUrl = (h === 'localhost' || h === '127.0.0.1')
+                ? 'https://localhost:5004'
+                : (protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com');
         }
 
-        const result = await response.json();
-        alert('GeoNFT placed successfully!');
+        // Build request payload
+        const requestBody = {
+            originalOASISNFTId: geoNFTId,
+            originalOASISNFTOffChainProvider: 'MongoDBOASIS', // Required field
+            lat: latMicroDegrees,
+            long: longMicroDegrees,
+            allowOtherPlayersToAlsoCollect: allowOthers,
+            permSpawn: false,
+            globalSpawnQuantity: 1,
+            playerSpawnQuantity: 1,
+            respawnDurationInSeconds: 0,
+            geoNFTMetaDataProvider: 'MongoDBOASIS'
+            // Note: placedByAvatarId is set automatically from the authenticated user
+        };
+
+        console.log('Placing GeoNFT:', {
+            endpoint: '/api/nft/place-geo-nft',
+            body: requestBody
+        });
+
+        // Use oasisAPI.request if available (handles auth automatically)
+        let result;
+        if (typeof oasisAPI !== 'undefined' && oasisAPI.request) {
+            const response = await oasisAPI.request('/api/nft/place-geo-nft', {
+                method: 'POST',
+                body: JSON.stringify(requestBody)
+            });
+
+            if (response.isError) {
+                throw new Error(response.message || 'Failed to place GeoNFT');
+            }
+
+            result = response;
+        } else {
+            // Fallback to direct fetch
+            const endpoint = `${geoNFTInterfaceState.baseUrl}/api/nft/place-geo-nft`;
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': authToken ? `Bearer ${authToken}` : ''
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            // Check if response is JSON
+            const contentType = response.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+                const text = await response.text();
+                console.error('Non-JSON response:', text.substring(0, 500));
+                throw new Error(`Server returned ${response.status} ${response.statusText}. ${response.status === 401 ? 'Please log in again.' : response.status === 404 ? 'API endpoint not found.' : response.status === 501 ? 'Endpoint may not be available. Check if API server is running and endpoint is registered.' : 'Check console for details.'}`);
+            }
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message || error.Message || `Failed to place GeoNFT: ${response.status} ${response.statusText}`);
+            }
+
+            result = await response.json();
+        }
         
-        // Switch to map view
+        // Extract the placed GeoNFT from the result
+        const placedGeoNFT = result.result || result;
+        
+        // Show success notification if available
+        if (typeof showNotification === 'function') {
+            showNotification({
+                title: '✓ GeoNFT Placed Successfully',
+                message: `"${placedGeoNFT.title || placedGeoNFT.Title || 'Your NFT'}" has been placed at the selected coordinates and is now discoverable on the map.`,
+                type: 'success',
+                duration: 5000
+            });
+        } else {
+            alert('GeoNFT placed successfully!');
+        }
+        
+        // Add the newly placed GeoNFT to the map immediately
+        if (placedGeoNFT && (placedGeoNFT.lat || placedGeoNFT.Lat) && (placedGeoNFT.long || placedGeoNFT.Long)) {
+            // Store in state
+            if (!geoNFTInterfaceState.geoNFTs) {
+                geoNFTInterfaceState.geoNFTs = [];
+            }
+            geoNFTInterfaceState.geoNFTs.push(placedGeoNFT);
+            
+            // Add marker to map if map is initialized
+            if (geoNFTInterfaceState.map) {
+                addGeoNFTMarker(placedGeoNFT);
+            }
+        }
+        
+        // Switch to map view and reload all GeoNFTs
         showGeoNFTMap();
+        
+        // Reload all GeoNFTs to ensure we have the latest data
+        setTimeout(() => {
+            loadGeoNFTs();
+        }, 500);
     } catch (error) {
         console.error('Error placing GeoNFT:', error);
-        alert('Failed to place GeoNFT: ' + error.message);
+        const errorMessage = error.message || 'Failed to place GeoNFT. Please check the console for details.';
+        
+        // Show error notification if available
+        if (typeof showNotification === 'function') {
+            showNotification({
+                title: '✕ Failed to Place GeoNFT',
+                message: errorMessage,
+                type: 'error',
+                duration: 8000
+            });
+        } else {
+            alert('Failed to place GeoNFT: ' + errorMessage);
+        }
     }
 }
 
 /**
- * Load GeoNFTs
+ * Load GeoNFTs for the authenticated avatar
  */
 async function loadGeoNFTs() {
     try {
         const authData = localStorage.getItem('oasis_auth');
-        if (authData) {
-            const auth = JSON.parse(authData);
-            geoNFTInterfaceState.authToken = auth.token;
-            geoNFTInterfaceState.avatarId = auth.avatarId || auth.avatar?.id;
+        if (!authData) {
+            console.warn('No auth data found, cannot load GeoNFTs');
+            return;
         }
 
-        // Placeholder - would load from API
-        // For now, add markers for any loaded GeoNFTs
+        const auth = JSON.parse(authData);
+        geoNFTInterfaceState.authToken = auth.token;
+        geoNFTInterfaceState.avatarId = auth.avatarId || auth.avatar?.id;
+
+        if (!geoNFTInterfaceState.avatarId) {
+            console.warn('No avatar ID found, cannot load GeoNFTs');
+            return;
+        }
+
+        // Clear existing markers (except placement marker)
+        geoNFTInterfaceState.markers.forEach(marker => {
+            if (geoNFTInterfaceState.view === 'view') {
+                marker.remove();
+            }
+        });
+        geoNFTInterfaceState.markers = [];
+
+        // Load GeoNFTs from API
+        const baseUrl = geoNFTInterfaceState.baseUrl || window.location.origin;
+        const endpoint = `${baseUrl}/api/nft/load-all-geo-nfts-for-avatar/${geoNFTInterfaceState.avatarId}`;
+        
+        let response;
+        if (typeof oasisAPI !== 'undefined' && oasisAPI.request) {
+            response = await oasisAPI.request(`/api/nft/load-all-geo-nfts-for-avatar/${geoNFTInterfaceState.avatarId}`, {
+                method: 'GET'
+            });
+            
+            if (response.isError) {
+                throw new Error(response.message || 'Failed to load GeoNFTs');
+            }
+            
+            const geoNFTs = response.result || [];
+            geoNFTInterfaceState.geoNFTs = Array.isArray(geoNFTs) ? geoNFTs : [];
+        } else {
+            // Fallback to direct fetch
+            const fetchResponse = await fetch(endpoint, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': geoNFTInterfaceState.authToken ? `Bearer ${geoNFTInterfaceState.authToken}` : ''
+                }
+            });
+
+            if (!fetchResponse.ok) {
+                throw new Error(`Failed to load GeoNFTs: ${fetchResponse.statusText}`);
+            }
+
+            const data = await fetchResponse.json();
+            geoNFTInterfaceState.geoNFTs = data.result || [];
+        }
+
+        // Add markers for all loaded GeoNFTs
         geoNFTInterfaceState.geoNFTs.forEach(geoNFT => {
             addGeoNFTMarker(geoNFT);
         });
 
+        // Update the nearby GeoNFTs list
         updateNearbyGeoNFTsList();
+
+        console.log(`Loaded ${geoNFTInterfaceState.geoNFTs.length} GeoNFT(s)`);
     } catch (error) {
         console.error('Error loading GeoNFTs:', error);
+        // Show error notification if available
+        if (typeof showNotification === 'function') {
+            showNotification({
+                title: '⚠ Error Loading GeoNFTs',
+                message: error.message || 'Failed to load your GeoNFTs. Please try again.',
+                type: 'error',
+                duration: 5000
+            });
+        }
     }
 }
 
@@ -601,10 +773,219 @@ function renderGeoNFTCard(geoNFT) {
  * Show GeoNFT Detail
  */
 function showGeoNFTDetail(geoNFTId) {
-    geoNFTInterfaceState.currentGeoNFT = geoNFTInterfaceState.geoNFTs.find(g => g.id === geoNFTId);
+    // Find GeoNFT by ID (handle both camelCase and PascalCase)
+    geoNFTInterfaceState.currentGeoNFT = geoNFTInterfaceState.geoNFTs.find(g => 
+        (g.id || g.Id) === geoNFTId || (g.id || g.Id)?.toString() === geoNFTId?.toString()
+    );
     
-    // Would show detail modal or navigate to detail page
-    console.log('Show GeoNFT detail:', geoNFTId);
+    if (!geoNFTInterfaceState.currentGeoNFT) {
+        console.warn('GeoNFT not found:', geoNFTId);
+        if (typeof showNotification === 'function') {
+            showNotification({
+                title: '⚠ GeoNFT Not Found',
+                message: 'Could not find details for this GeoNFT.',
+                type: 'warning',
+                duration: 3000
+            });
+        }
+        return;
+    }
+
+    const geoNFT = geoNFTInterfaceState.currentGeoNFT;
+    const title = geoNFT.title || geoNFT.Title || 'Unnamed GeoNFT';
+    const description = geoNFT.description || geoNFT.Description || '';
+    const imageUrl = geoNFT.imageUrl || geoNFT.ImageUrl || geoNFT.image || geoNFT.Image || '';
+    const lat = (geoNFT.lat || geoNFT.Lat) / 1000000;
+    const lng = (geoNFT.long || geoNFT.Long) / 1000000;
+    const placedDate = geoNFT.createdDate || geoNFT.CreatedDate || geoNFT.placedDate || geoNFT.PlacedDate || '';
+    const allowCollect = geoNFT.allowOtherPlayersToAlsoCollect || geoNFT.AllowOtherPlayersToAlsoCollect || false;
+
+    // Create detail modal
+    const modal = document.createElement('div');
+    modal.id = 'geonft-detail-modal';
+    modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(8px);
+        z-index: 10001;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    `;
+
+    modal.innerHTML = `
+        <div style="
+            background: var(--background-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        ">
+            <div style="
+                padding: 1.5rem;
+                border-bottom: 1px solid var(--border-color);
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            ">
+                <h3 style="
+                    font-size: 1.25rem;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin: 0;
+                ">GeoNFT Details</h3>
+                <button 
+                    onclick="closeGeoNFTDetailModal()"
+                    style="
+                        background: transparent;
+                        border: none;
+                        color: var(--text-secondary);
+                        cursor: pointer;
+                        font-size: 1.5rem;
+                        padding: 0.25rem 0.5rem;
+                        line-height: 1;
+                        transition: color 0.2s;
+                    "
+                    onmouseover="this.style.color='var(--text-primary)'"
+                    onmouseout="this.style.color='var(--text-secondary)'"
+                >
+                    ×
+                </button>
+            </div>
+            <div style="
+                padding: 1.5rem;
+                overflow-y: auto;
+                flex: 1;
+            ">
+                ${imageUrl ? `
+                    <div style="width: 100%; height: 300px; margin-bottom: 1.5rem; border-radius: 0.5rem; overflow: hidden; background: rgba(0,0,0,0.2);">
+                        <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" style="width: 100%; height: 100%; object-fit: cover;" />
+                    </div>
+                ` : ''}
+                <h4 style="
+                    font-size: 1.125rem;
+                    font-weight: 600;
+                    color: var(--text-primary);
+                    margin: 0 0 0.5rem 0;
+                ">${escapeHtml(title)}</h4>
+                ${description ? `
+                    <p style="
+                        font-size: 0.875rem;
+                        color: var(--text-secondary);
+                        margin: 0 0 1.5rem 0;
+                        line-height: 1.6;
+                    ">${escapeHtml(description)}</p>
+                ` : ''}
+                <div style="
+                    display: grid;
+                    gap: 1rem;
+                    margin-bottom: 1.5rem;
+                ">
+                    <div style="
+                        padding: 1rem;
+                        background: rgba(0,0,0,0.2);
+                        border-radius: 0.5rem;
+                    ">
+                        <div style="font-size: 0.75rem; color: var(--text-tertiary); margin-bottom: 0.25rem;">Location</div>
+                        <div style="font-size: 0.875rem; color: var(--text-primary); font-family: 'Courier New', monospace;">
+                            📍 ${lat.toFixed(6)}, ${lng.toFixed(6)}
+                        </div>
+                    </div>
+                    ${placedDate ? `
+                        <div style="
+                            padding: 1rem;
+                            background: rgba(0,0,0,0.2);
+                            border-radius: 0.5rem;
+                        ">
+                            <div style="font-size: 0.75rem; color: var(--text-tertiary); margin-bottom: 0.25rem;">Placed</div>
+                            <div style="font-size: 0.875rem; color: var(--text-primary);">
+                                ${new Date(placedDate).toLocaleString()}
+                            </div>
+                        </div>
+                    ` : ''}
+                    <div style="
+                        padding: 1rem;
+                        background: rgba(0,0,0,0.2);
+                        border-radius: 0.5rem;
+                    ">
+                        <div style="font-size: 0.75rem; color: var(--text-tertiary); margin-bottom: 0.25rem;">Collection</div>
+                        <div style="font-size: 0.875rem; color: var(--text-primary);">
+                            ${allowCollect ? '✅ Others can collect' : '🔒 Only you can collect'}
+                        </div>
+                    </div>
+                </div>
+                <button 
+                    onclick="centerMapOnGeoNFT('${geoNFTId}')"
+                    class="btn-primary"
+                    style="width: 100%;"
+                >
+                    Show on Map
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // Close on background click
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeGeoNFTDetailModal();
+        }
+    });
+}
+
+/**
+ * Close GeoNFT Detail Modal
+ */
+function closeGeoNFTDetailModal() {
+    const modal = document.getElementById('geonft-detail-modal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+/**
+ * Center map on a specific GeoNFT
+ */
+function centerMapOnGeoNFT(geoNFTId) {
+    const geoNFT = geoNFTInterfaceState.geoNFTs.find(g => 
+        (g.id || g.Id) === geoNFTId || (g.id || g.Id)?.toString() === geoNFTId?.toString()
+    );
+    
+    if (!geoNFT || !geoNFTInterfaceState.map) {
+        console.warn('GeoNFT or map not found');
+        return;
+    }
+
+    const lat = (geoNFT.lat || geoNFT.Lat) / 1000000;
+    const lng = (geoNFT.long || geoNFT.Long) / 1000000;
+
+    // Center map and zoom in
+    geoNFTInterfaceState.map.setView([lat, lng], 15);
+
+    // Find and open the marker popup
+    const marker = geoNFTInterfaceState.markers.find(m => 
+        m.geoNFT && ((m.geoNFT.id || m.geoNFT.Id) === geoNFTId || (m.geoNFT.id || m.geoNFT.Id)?.toString() === geoNFTId?.toString())
+    );
+    
+    if (marker) {
+        setTimeout(() => {
+            marker.openPopup();
+        }, 300);
+    }
+
+    closeGeoNFTDetailModal();
 }
 
 /**
@@ -627,6 +1008,228 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+/**
+ * Show NFT Selector Modal
+ */
+async function showNFTSelectorModal() {
+    // Load NFTs if not already loaded
+    if (typeof loadNFTs === 'function') {
+        await loadNFTs();
+    } else {
+        // Fallback: load NFTs directly
+        await loadUserNFTsForSelector();
+    }
+
+    // Get NFTs from gallery state or load them
+    const nfts = typeof nftGalleryState !== 'undefined' && nftGalleryState.nfts 
+        ? nftGalleryState.nfts 
+        : await loadUserNFTsForSelector();
+
+    // Create modal
+    const modal = document.createElement('div');
+    modal.id = 'nft-selector-modal';
+    modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(8px);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    `;
+
+    modal.innerHTML = `
+        <div style="
+            background: var(--background-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        ">
+            <div style="
+                padding: 1.5rem;
+                border-bottom: 1px solid var(--border-color);
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            ">
+                <h3 style="
+                    font-size: 1.25rem;
+                    font-weight: 500;
+                    color: var(--text-primary);
+                    margin: 0;
+                ">Select NFT to Place</h3>
+                <button 
+                    onclick="closeNFTSelectorModal()"
+                    style="
+                        background: transparent;
+                        border: none;
+                        color: var(--text-secondary);
+                        cursor: pointer;
+                        font-size: 1.5rem;
+                        padding: 0.25rem 0.5rem;
+                        line-height: 1;
+                        transition: color 0.2s;
+                    "
+                    onmouseover="this.style.color='var(--text-primary)'"
+                    onmouseout="this.style.color='var(--text-secondary)'"
+                >
+                    ×
+                </button>
+            </div>
+            <div style="
+                padding: 1.5rem;
+                overflow-y: auto;
+                flex: 1;
+            ">
+                ${nfts.length === 0 ? `
+                    <div class="empty-state">
+                        <p class="empty-state-text">No NFTs found. Mint an NFT first!</p>
+                    </div>
+                ` : `
+                    <div class="nft-gallery-grid" style="
+                        display: grid;
+                        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                        gap: 1rem;
+                    ">
+                        ${nfts.map(nft => renderNFTSelectorCard(nft)).join('')}
+                    </div>
+                `}
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // Add click handlers to NFT cards
+    setTimeout(() => {
+        const cards = modal.querySelectorAll('.nft-selector-card');
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                const nftId = card.getAttribute('data-nft-id');
+                const nftTitle = card.getAttribute('data-nft-title');
+                selectNFTForPlacement(nftId, nftTitle);
+            });
+        });
+    }, 100);
+
+    // Close on background click
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeNFTSelectorModal();
+        }
+    });
+}
+
+/**
+ * Load user NFTs for selector (fallback if nftGalleryState not available)
+ */
+async function loadUserNFTsForSelector() {
+    try {
+        const authData = localStorage.getItem('oasis_auth');
+        if (!authData) return [];
+
+        const auth = JSON.parse(authData);
+        const avatarId = auth.avatarId || auth.avatar?.id;
+        if (!avatarId) return [];
+
+        const baseUrl = geoNFTInterfaceState.baseUrl || window.location.origin;
+        const authToken = auth.token;
+
+        const response = await fetch(`${baseUrl}/api/nft/load-all-nfts-for_avatar/${avatarId}`, {
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': authToken ? `Bearer ${authToken}` : ''
+            }
+        });
+
+        if (!response.ok) return [];
+
+        const data = await response.json();
+        return data.result || [];
+    } catch (error) {
+        console.error('Error loading NFTs for selector:', error);
+        return [];
+    }
+}
+
+/**
+ * Render NFT card for selector (simplified version)
+ */
+function renderNFTSelectorCard(nft) {
+    const title = nft.title || nft.name || 'Unnamed NFT';
+    const imageUrl = nft.imageUrl || nft.image || nft.thumbnailUrl || nft.thumbnail || '';
+    const nftId = nft.id || nft.nftId || '';
+    const chain = nft.onChainProvider || nft.provider || 'Unknown';
+    
+    return `
+        <div 
+            class="nft-gallery-card nft-selector-card" 
+            data-nft-id="${escapeHtml(String(nftId))}"
+            data-nft-title="${escapeHtml(title)}"
+            style="
+                cursor: pointer;
+                transition: transform 0.2s, box-shadow 0.2s;
+            "
+            onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 24px rgba(0, 0, 0, 0.4)';"
+            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none';"
+        >
+            <div class="nft-card-image" style="height: 200px;">
+                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />` : ''}
+                <div style="display: ${imageUrl ? 'none' : 'flex'}; align-items: center; justify-content: center; height: 100%; color: var(--text-tertiary); font-size: 3rem;">
+                    🖼️
+                </div>
+            </div>
+            <div class="nft-card-info" style="padding: 1rem;">
+                <div class="nft-card-title" style="font-size: 0.875rem; margin-bottom: 0.25rem;">${escapeHtml(title)}</div>
+                <div style="font-size: 0.75rem; color: var(--text-tertiary);">${escapeHtml(chain)}</div>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Select NFT for placement
+ */
+function selectNFTForPlacement(nftId, nftTitle) {
+    const input = document.getElementById('geonft-id-input');
+    if (input) {
+        input.value = nftId;
+        // Trigger input event to validate
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    closeNFTSelectorModal();
+    
+    // Show notification if available
+    if (typeof showNotification === 'function') {
+        showNotification({
+            title: '✓ NFT Selected',
+            message: `"${nftTitle}" has been selected for placement.`,
+            type: 'success',
+            duration: 3000
+        });
+    }
+}
+
+/**
+ * Close NFT Selector Modal
+ */
+function closeNFTSelectorModal() {
+    const modal = document.getElementById('nft-selector-modal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
 // Export functions to window
 if (typeof window !== 'undefined') {
     window.showGeoNFTPlacementInterface = showGeoNFTPlacementInterface;
@@ -634,5 +1237,11 @@ if (typeof window !== 'undefined') {
     window.showGeoNFTDetail = showGeoNFTDetail;
     window.handleGeoNFTPlacement = handleGeoNFTPlacement;
     window.geocodeAddress = geocodeAddress;
+    window.showNFTSelectorModal = showNFTSelectorModal;
+    window.closeNFTSelectorModal = closeNFTSelectorModal;
+    window.selectNFTForPlacement = selectNFTForPlacement;
+    window.closeGeoNFTDetailModal = closeGeoNFTDetailModal;
+    window.centerMapOnGeoNFT = centerMapOnGeoNFT;
+    window.loadGeoNFTs = loadGeoNFTs;
 }
 

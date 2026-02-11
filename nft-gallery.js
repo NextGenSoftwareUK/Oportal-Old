@@ -9,7 +9,8 @@ const nftGalleryState = {
     error: null,
     avatarId: null,
     authToken: null,
-    baseUrl: null
+    baseUrl: null,
+    autoLinkingInProgress: false // Flag to prevent infinite auto-linking loops
 };
 
 /**
@@ -18,7 +19,6 @@ const nftGalleryState = {
 function initNFTGallery() {
     refreshNFTGalleryAuth();
     
-    // Get base URL
     if (typeof oasisAPI !== 'undefined' && oasisAPI.baseURL) {
         nftGalleryState.baseUrl = oasisAPI.baseURL;
     } else {
@@ -36,27 +36,60 @@ function initNFTGallery() {
  * Refresh auth token from multiple sources
  */
 function refreshNFTGalleryAuth() {
-    // Try authStore first (from api/auth.js)
-    if (typeof authStore !== 'undefined' && authStore.getAuthToken) {
-        const token = authStore.getAuthToken();
-        const avatarId = authStore.getAvatarId();
-        if (token) {
-            nftGalleryState.authToken = token;
+    // Try to use global authStore if available (same pattern as agents-dashboard.js)
+    if (typeof authStore !== 'undefined' && authStore && typeof authStore.getToken === 'function') {
+        const token = authStore.getToken();
+        nftGalleryState.authToken = token;
+        // Prefer getAvatarId() if available (handles all auth structure variants)
+        if (typeof authStore.getAvatarId === 'function') {
+            nftGalleryState.avatarId = authStore.getAvatarId();
+        } else {
+            const avatar = authStore.getAvatar();
+            if (avatar) {
+                nftGalleryState.avatarId = avatar.id || avatar.avatarId || avatar.AvatarId;
+            }
         }
-        if (avatarId) {
-            nftGalleryState.avatarId = avatarId;
+        if (nftGalleryState.authToken) {
+            // Check if token looks valid (JWT tokens start with 'eyJ')
+            if (!nftGalleryState.authToken.startsWith('eyJ')) {
+                console.warn('[NFT Gallery] Token format looks invalid, clearing it');
+                nftGalleryState.authToken = null;
+                if (typeof authStore !== 'undefined' && authStore.clearAuth) {
+                    authStore.clearAuth();
+                }
+                return;
+            }
+            // Only exit early if we have both token AND avatarId
+            if (nftGalleryState.avatarId) {
+                return;
+            }
         }
+    } else {
+        console.log('[NFT Gallery] refreshNFTGalleryAuth: authStore not available or getToken not a function', {
+            authStoreExists: typeof authStore !== 'undefined',
+            authStore: typeof authStore !== 'undefined' ? !!authStore : false,
+            hasGetToken: typeof authStore !== 'undefined' && authStore && typeof authStore.getToken === 'function'
+        });
     }
     
     // Try oasisAPI
-    if (typeof oasisAPI !== 'undefined' && oasisAPI.getAuthHeaders) {
+    if (typeof oasisAPI !== 'undefined' && oasisAPI) {
+        if (oasisAPI.getAuthHeaders) {
         const headers = oasisAPI.getAuthHeaders();
         if (headers && headers.Authorization) {
             nftGalleryState.authToken = headers.Authorization.replace('Bearer ', '');
+            }
+        }
+        if (oasisAPI.getAvatarId && !nftGalleryState.avatarId) {
+            const avatarId = oasisAPI.getAvatarId();
+            if (avatarId) {
+                nftGalleryState.avatarId = avatarId;
+            }
         }
     }
     
     // Fallback to localStorage
+    if (!nftGalleryState.authToken || !nftGalleryState.avatarId) {
     const authData = localStorage.getItem('oasis_auth');
     if (authData) {
         try {
@@ -65,11 +98,26 @@ function refreshNFTGalleryAuth() {
                 nftGalleryState.authToken = auth.token;
             }
             if (!nftGalleryState.avatarId) {
-                nftGalleryState.avatarId = auth.avatarId || auth.avatar?.id || auth.avatar?.avatarId;
+                    nftGalleryState.avatarId = auth.avatarId || 
+                                               auth.id ||
+                                               auth.avatar?.id || 
+                                               auth.avatar?.avatarId ||
+                                               auth.avatar?.AvatarId;
             }
         } catch (e) {
             console.error('Error parsing auth data:', e);
         }
+        }
+    }
+    
+    // Debug logging
+    if (!nftGalleryState.avatarId) {
+        console.warn('[NFT Gallery] No avatar ID found after refresh. Auth state:', {
+            hasToken: !!nftGalleryState.authToken,
+            hasAvatarId: !!nftGalleryState.avatarId,
+            authStoreExists: typeof authStore !== 'undefined',
+            oasisAPIExists: typeof oasisAPI !== 'undefined'
+        });
     }
 }
 
@@ -81,9 +129,30 @@ async function loadNFTs(limit = null) {
     refreshNFTGalleryAuth();
     
     if (!nftGalleryState.avatarId) {
-        console.warn('No avatar ID found, cannot load NFTs');
+        console.warn('[NFT Gallery] No avatar ID found, cannot load NFTs. Attempting to get from localStorage...');
+        // Try one more time with direct localStorage access
+        try {
+            const authData = localStorage.getItem('oasis_auth');
+            if (authData) {
+                const auth = JSON.parse(authData);
+                nftGalleryState.avatarId = auth.avatarId || 
+                                          auth.avatar?.id || 
+                                          auth.avatar?.avatarId ||
+                                          auth.id ||
+                                          (auth.avatar ? (auth.avatar.id || auth.avatar.avatarId) : null);
+                if (nftGalleryState.avatarId) {
+                    console.log('[NFT Gallery] Found avatar ID in localStorage:', nftGalleryState.avatarId);
+                }
+            }
+        } catch (e) {
+            console.error('[NFT Gallery] Error parsing auth data:', e);
+        }
+        
+        if (!nftGalleryState.avatarId) {
+            console.warn('[NFT Gallery] Still no avatar ID found, cannot load NFTs');
         nftGalleryState.nfts = [];
         return;
+        }
     }
 
     nftGalleryState.loading = true;
@@ -93,21 +162,95 @@ async function loadNFTs(limit = null) {
         // Use oasisAPI if available (handles auth automatically)
         let response;
         if (typeof oasisAPI !== 'undefined' && oasisAPI.request) {
-            response = await oasisAPI.request(`/api/nft/load-all-nfts-for_avatar/${nftGalleryState.avatarId}`, {
+            response = await oasisAPI.request(`/api/nft/load-all-nfts-for_avatar-from-all-providers/${nftGalleryState.avatarId}`, {
                 method: 'GET'
             });
             
+            console.log('[NFT Gallery] API Response:', response);
+            
             if (response.isError) {
+                console.error('[NFT Gallery] API returned error:', response.message, response);
                 throw new Error(response.message || 'Failed to load NFTs');
             }
             
             const data = response;
-            let nfts = data.result || [];
+            // Handle different response structures
+            let nfts = [];
+            if (Array.isArray(data)) {
+                nfts = data;
+            } else if (data.result) {
+                // Check if result is an array or an object with nested arrays
+                if (Array.isArray(data.result)) {
+                    nfts = data.result;
+                } else if (data.result.result && Array.isArray(data.result.result)) {
+                    nfts = data.result.result;
+                } else if (data.result.Result && Array.isArray(data.result.Result)) {
+                    nfts = data.result.Result;
+                }
+            } else if (data.Result) {
+                if (Array.isArray(data.Result)) {
+                    nfts = data.Result;
+                } else if (data.Result.result && Array.isArray(data.Result.result)) {
+                    nfts = data.Result.result;
+                }
+            }
+            
+            console.log(`[NFT Gallery] Loaded ${nfts.length} NFTs from API response:`, { 
+                dataType: typeof data, 
+                isArray: Array.isArray(data),
+                hasResult: !!data.result,
+                resultType: data.result ? typeof data.result : 'none',
+                resultIsArray: data.result ? Array.isArray(data.result) : false
+            });
+            
+            // Debug: Log all NFT titles and check for Foreign Relations
+            console.log('[NFT Gallery] NFT titles:', nfts.map(n => ({ title: n.title, symbol: n.symbol, id: n.id })));
+            
+            // Debug: Log Foreign Relations NFT if found
+            const foreignRelations = nfts.find(nft => 
+                (nft.title && nft.title.includes('Foreign Relations')) || 
+                (nft.symbol && nft.symbol.includes('FOREIGN_RELATIONS'))
+            );
+            if (foreignRelations) {
+                const hasAgent = checkNFTHasAgent(foreignRelations);
+                console.log('[NFT Gallery] Foreign Relations NFT found:');
+                console.log('  - ID:', foreignRelations.id);
+                console.log('  - Title:', foreignRelations.title);
+                console.log('  - Symbol:', foreignRelations.symbol);
+                console.log('  - Has Agent:', hasAgent);
+                console.log('  - metaData:', foreignRelations.metaData);
+                console.log('  - MetaData:', foreignRelations.MetaData);
+                console.log('  - Full NFT object:', foreignRelations);
+                
+                if (!hasAgent) {
+                    console.warn('[NFT Gallery] ⚠️ Foreign Relations NFT does NOT have agent linked. Auto-linking...');
+                    // Automatically link the agent
+                    if (typeof linkAgentToNFT === 'function') {
+                        linkAgentToNFT('721a6a5e-a7d1-4b26-b5b8-e6ee02a33be1', '336c3b0d-2e5c-497a-bcfe-7cc70d92f835')
+                            .then(() => {
+                                console.log('[NFT Gallery] ✅ Agent linked successfully! Reloading NFTs...');
+                                // Reload NFTs after a short delay
+                                setTimeout(() => {
+                                    loadNFTs();
+                                }, 1000);
+                            })
+                            .catch(err => {
+                                console.error('[NFT Gallery] Error auto-linking agent:', err);
+                            });
+                    } else {
+                        console.warn('[NFT Gallery] linkAgentToNFT function not available. Please refresh the page.');
+                    }
+                } else {
+                    console.log('[NFT Gallery] ✅ Foreign Relations NFT HAS agent linked!');
+                }
+            } else {
+                console.warn('[NFT Gallery] Foreign Relations NFT not found in loaded NFTs');
+            }
             
             // Sort by creation date (newest first)
             nfts.sort((a, b) => {
-                const dateA = new Date(a.createdDate || a.created || 0);
-                const dateB = new Date(b.createdDate || b.created || 0);
+                const dateA = new Date(a.createdDate || a.created || a.mintedOn || 0);
+                const dateB = new Date(b.createdDate || b.created || b.mintedOn || 0);
                 return dateB - dateA;
             });
 
@@ -126,21 +269,108 @@ async function loadNFTs(limit = null) {
                 headers['Authorization'] = `Bearer ${nftGalleryState.authToken}`;
             }
 
-            const fetchResponse = await fetch(`${nftGalleryState.baseUrl}/api/nft/load-all-nfts-for_avatar/${nftGalleryState.avatarId}`, {
+            const fetchResponse = await fetch(`${nftGalleryState.baseUrl}/api/nft/load-all-nfts-for_avatar-from-all-providers/${nftGalleryState.avatarId}`, {
                 headers: headers
             });
 
+            console.log('[NFT Gallery] Fetch response status:', fetchResponse.status);
+
             if (!fetchResponse.ok) {
+                const errorText = await fetchResponse.text();
+                console.error('[NFT Gallery] Fetch error:', fetchResponse.status, errorText);
                 throw new Error(`Failed to load NFTs: ${fetchResponse.statusText}`);
             }
 
             const data = await fetchResponse.json();
-            let nfts = data.result || [];
+            console.log('[NFT Gallery] Fetch Response:', data);
+            
+            // Handle different response structures
+            let nfts = [];
+            if (Array.isArray(data)) {
+                nfts = data;
+            } else if (data.result) {
+                // Check if result is an array or an object with nested arrays
+                if (Array.isArray(data.result)) {
+                    nfts = data.result;
+                } else if (data.result.result && Array.isArray(data.result.result)) {
+                    nfts = data.result.result;
+                } else if (data.result.Result && Array.isArray(data.result.Result)) {
+                    nfts = data.result.Result;
+                }
+            } else if (data.Result) {
+                if (Array.isArray(data.Result)) {
+                    nfts = data.Result;
+                } else if (data.Result.result && Array.isArray(data.Result.result)) {
+                    nfts = data.Result.result;
+                }
+            } else if (data.isError === false && data.result === null) {
+                // Empty result, not an error
+                nfts = [];
+            }
+            
+            console.log(`[NFT Gallery] Loaded ${nfts.length} NFTs from fetch:`, { 
+                dataType: typeof data, 
+                isArray: Array.isArray(data),
+                hasResult: !!data.result,
+                resultType: data.result ? typeof data.result : 'none',
+                resultIsArray: data.result ? Array.isArray(data.result) : false
+            });
+            
+            // Debug: Log all NFT titles and check for Foreign Relations
+            console.log('[NFT Gallery] NFT titles (fetch):', nfts.map(n => ({ title: n.title, symbol: n.symbol, id: n.id })));
+            
+            // Debug: Log Foreign Relations NFT if found
+            const foreignRelations = nfts.find(nft => 
+                (nft.title && nft.title.includes('Foreign Relations')) || 
+                (nft.symbol && nft.symbol.includes('FOREIGN_RELATIONS'))
+            );
+            if (foreignRelations) {
+                const hasAgent = checkNFTHasAgent(foreignRelations);
+                console.log('[NFT Gallery] Foreign Relations NFT found (fetch):');
+                console.log('  - ID:', foreignRelations.id);
+                console.log('  - Title:', foreignRelations.title);
+                console.log('  - Symbol:', foreignRelations.symbol);
+                console.log('  - Has Agent:', hasAgent);
+                console.log('  - metaData:', foreignRelations.metaData);
+                console.log('  - MetaData:', foreignRelations.MetaData);
+                console.log('  - Full NFT object:', foreignRelations);
+                
+                if (!hasAgent && !nftGalleryState.autoLinkingInProgress) {
+                    console.warn('[NFT Gallery] ⚠️ Foreign Relations NFT does NOT have agent linked. Auto-linking...');
+                    // Set flag to prevent multiple simultaneous attempts
+                    nftGalleryState.autoLinkingInProgress = true;
+                    
+                    // Automatically link the agent
+                    if (typeof linkAgentToNFT === 'function') {
+                        linkAgentToNFT('721a6a5e-a7d1-4b26-b5b8-e6ee02a33be1', '336c3b0d-2e5c-497a-bcfe-7cc70d92f835')
+                            .then(() => {
+                                console.log('[NFT Gallery] ✅ Agent linked successfully!');
+                                // Reset flag after successful link
+                                nftGalleryState.autoLinkingInProgress = false;
+                                // Note: linkAgentToNFT already calls loadNFTs(), so no need to call it again
+                            })
+                            .catch(err => {
+                                console.error('[NFT Gallery] Error auto-linking agent:', err.message || err);
+                                // Reset flag on error so user can try again
+                                nftGalleryState.autoLinkingInProgress = false;
+                            });
+                    } else {
+                        console.warn('[NFT Gallery] linkAgentToNFT function not available. Please refresh the page.');
+                        nftGalleryState.autoLinkingInProgress = false;
+                    }
+                } else if (hasAgent) {
+                    console.log('[NFT Gallery] ✅ Foreign Relations NFT HAS agent linked!');
+                } else if (nftGalleryState.autoLinkingInProgress) {
+                    console.log('[NFT Gallery] ⏳ Auto-linking already in progress, skipping...');
+                }
+            } else {
+                console.warn('[NFT Gallery] Foreign Relations NFT not found in loaded NFTs (fetch)');
+            }
             
             // Sort by creation date (newest first)
             nfts.sort((a, b) => {
-                const dateA = new Date(a.createdDate || a.created || 0);
-                const dateB = new Date(b.createdDate || b.created || 0);
+                const dateA = new Date(a.createdDate || a.created || a.mintedOn || 0);
+                const dateB = new Date(b.createdDate || b.created || b.mintedOn || 0);
                 return dateB - dateA;
             });
 
@@ -153,8 +383,20 @@ async function loadNFTs(limit = null) {
         }
     } catch (error) {
         console.error('Error loading NFTs:', error);
-        nftGalleryState.error = error.message;
+        // Don't set error message if it's just an agent-related error
+        // This prevents agent errors from breaking NFT display
+        const errorMessage = error.message || String(error);
+        if (errorMessage.includes('agent NFT') || errorMessage.includes('Object reference')) {
+            // Agent error - log but don't break NFT display
+            console.warn('Agent-related error (non-critical):', errorMessage);
+            // Still try to use any NFTs that were loaded before the error
+            if (nftGalleryState.nfts.length === 0) {
+                nftGalleryState.error = 'Some NFTs may not be available due to agent loading issues';
+            }
+        } else {
+            nftGalleryState.error = errorMessage;
         nftGalleryState.nfts = [];
+        }
     } finally {
         nftGalleryState.loading = false;
     }
@@ -303,12 +545,309 @@ function getChainLogo(chainName) {
 }
 
 /**
+ * Check if NFT has an agent (fallback if nft-agent-chat.js not loaded)
+ */
+/**
+ * Helper function to link agent to NFT (can be called from console or automatically)
+ * Usage: linkAgentToNFT('721a6a5e-a7d1-4b26-b5b8-e6ee02a33be1', '336c3b0d-2e5c-497a-bcfe-7cc70d92f835')
+ */
+async function linkAgentToNFT(nftId, agentId) {
+    console.log('[NFT Gallery] linkAgentToNFT: Starting, checking auth...');
+    
+    // Refresh auth multiple times to ensure we get the token
+    refreshNFTGalleryAuth();
+    
+    // If still no token, wait a bit and try again (auth might be loading)
+    if (!nftGalleryState.authToken) {
+        console.log('[NFT Gallery] linkAgentToNFT: No token after first refresh, waiting 200ms...');
+        await new Promise(resolve => setTimeout(resolve, 200));
+        refreshNFTGalleryAuth();
+    }
+    
+    // Try one more time after a longer delay
+    if (!nftGalleryState.authToken) {
+        console.log('[NFT Gallery] linkAgentToNFT: Still no token, waiting 300ms more...');
+        await new Promise(resolve => setTimeout(resolve, 300));
+        refreshNFTGalleryAuth();
+    }
+    
+    // Debug: Log what we found
+    const tokenFromAuthStore = typeof authStore !== 'undefined' && authStore && typeof authStore.getToken === 'function' 
+        ? authStore.getToken() 
+        : null;
+    console.log('[NFT Gallery] linkAgentToNFT auth check:', {
+        hasToken: !!nftGalleryState.authToken,
+        tokenLength: nftGalleryState.authToken ? nftGalleryState.authToken.length : 0,
+        authStoreExists: typeof authStore !== 'undefined',
+        authStoreHasGetToken: typeof authStore !== 'undefined' && authStore && typeof authStore.getToken === 'function',
+        tokenFromAuthStoreDirect: tokenFromAuthStore ? tokenFromAuthStore.substring(0, 20) + '...' : 'null/undefined',
+        tokenFromAuthStoreLength: tokenFromAuthStore ? tokenFromAuthStore.length : 0
+    });
+    
+    // If we still don't have a token but authStore has one, use it directly
+    if (!nftGalleryState.authToken && tokenFromAuthStore) {
+        console.log('[NFT Gallery] linkAgentToNFT: Using token directly from authStore.getToken()');
+        nftGalleryState.authToken = tokenFromAuthStore;
+    }
+    
+    if (!nftGalleryState.authToken) {
+        const error = new Error('[NFT Gallery] No auth token found. Please log in first.');
+        console.error(error.message);
+        throw error; // Throw error instead of returning, so promise rejects
+    }
+    
+    try {
+        const agentEndpoint = 'http://localhost:8081/api/agent/chat';
+        
+        // Try to find the NFT in the already-loaded list first (more efficient)
+        let nft = nftGalleryState.nfts.find(n => n.id === nftId);
+        
+        // If not found in loaded list, try to load it using oasisAPI.getNFT()
+        if (!nft) {
+            console.log('[NFT Gallery] linkAgentToNFT: NFT not in loaded list, fetching from API...');
+            let response;
+            if (typeof oasisAPI !== 'undefined' && oasisAPI.getNFT) {
+                // Use oasisAPI.getNFT() which uses the correct endpoint
+                response = await oasisAPI.getNFT(nftId);
+            } else if (typeof oasisAPI !== 'undefined' && oasisAPI.request) {
+                // Fallback: use request with correct endpoint
+                response = await oasisAPI.request(`/api/nft/${encodeURIComponent(nftId)}`, {
+                    method: 'GET'
+                });
+            } else {
+                const hostname = window.location.hostname;
+                const baseUrl = (hostname === 'localhost' || hostname === '127.0.0.1')
+                    ? 'http://localhost:5003'
+                    : 'https://api.oasisweb4.com';
+                
+                console.log('[NFT Gallery] linkAgentToNFT: Using fallback baseUrl:', baseUrl);
+                
+                const fetchResponse = await fetch(`${baseUrl}/api/nft/${encodeURIComponent(nftId)}`, {
+                    headers: {
+                        'Authorization': `Bearer ${nftGalleryState.authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!fetchResponse.ok) {
+                    const errorText = await fetchResponse.text();
+                    throw new Error(`Failed to load NFT: ${fetchResponse.status} ${fetchResponse.statusText} - ${errorText}`);
+                }
+                
+                response = await fetchResponse.json();
+            }
+            
+            if (response.isError) {
+                throw new Error(response.message || 'Failed to load NFT');
+            }
+            
+            nft = response.result || response;
+        } else {
+            console.log('[NFT Gallery] linkAgentToNFT: Using NFT from already-loaded list');
+        }
+        
+        if (!nft) {
+            throw new Error('NFT not found');
+        }
+        
+        // Update metadata - use the correct NFT update endpoint
+        const updatedMetaData = {
+            ...(nft.metaData || {}),
+            AgentId: agentId,
+            AgentEndpoint: agentEndpoint,
+            AgentName: 'OASIS Codebase Assistant',
+            AgentDescription: 'AI assistant specialized in OASIS codebase, APIs, and architecture.',
+            AgentType: 'Agent'
+        };
+        
+        // Try using save-holon endpoint with proper SaveHolonRequest structure
+        console.log('[NFT Gallery] linkAgentToNFT: Updating NFT metadata using save-holon endpoint...');
+        
+        let baseUrl;
+        if (typeof oasisAPI !== 'undefined' && oasisAPI.baseURL) {
+            baseUrl = oasisAPI.baseURL;
+        } else {
+            const hostname = window.location.hostname;
+            baseUrl = (hostname === 'localhost' || hostname === '127.0.0.1')
+                ? 'http://localhost:5003'
+                : 'https://api.oasisweb4.com';
+        }
+        
+        // Create holon object for save-holon endpoint with all essential fields from the NFT
+        // The endpoint expects SaveHolonRequest with a Holon property
+        // holonType should be the enum value (Web4NFT = 64 in the enum)
+        const holonToSave = {
+            id: nftId,
+            name: nft.title || nft.name || 'Foreign Relations',
+            description: nft.description || '',
+            holonType: nft.holonType || 64, // Web4NFT enum value (64)
+            metaData: updatedMetaData,
+            // Include essential fields from original NFT to maintain integrity
+            ...(nft.createdDate && { createdDate: nft.createdDate }),
+            ...(nft.modifiedDate && { modifiedDate: new Date().toISOString() }),
+            ...(nft.avatarId && { avatarId: nft.avatarId }),
+            ...(nft.mintedByAvatarId && { mintedByAvatarId: nft.mintedByAvatarId }),
+            ...(nft.parentHolonId && { parentHolonId: nft.parentHolonId }),
+            ...(nft.holonId && { holonId: nft.holonId }),
+            isActive: nft.isActive !== undefined ? nft.isActive : true
+        };
+        
+        const saveHolonRequest = {
+            holon: holonToSave,
+            saveChildren: false
+        };
+        
+        console.log('[NFT Gallery] linkAgentToNFT: Sending saveHolonRequest:', JSON.stringify(saveHolonRequest, null, 2));
+        
+        const updateResponse = await fetch(`${baseUrl}/api/data/save-holon`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${nftGalleryState.authToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(saveHolonRequest)
+        });
+        
+        if (updateResponse.ok) {
+            const responseData = await updateResponse.json();
+            console.log('[NFT Gallery] linkAgentToNFT: Update response:', responseData);
+            if (responseData.isError) {
+                throw new Error(responseData.message || 'Failed to update NFT');
+            }
+            console.log('[NFT Gallery] ✅ Agent linked to NFT successfully!');
+            // Reload NFTs
+            await loadNFTs();
+        } else {
+            const errorText = await updateResponse.text();
+            let errorData;
+            try {
+                errorData = JSON.parse(errorText);
+            } catch (e) {
+                errorData = { message: errorText || 'Failed to update NFT' };
+            }
+            console.error('[NFT Gallery] linkAgentToNFT: Update failed:', {
+                status: updateResponse.status,
+                statusText: updateResponse.statusText,
+                error: errorData,
+                fullErrorText: errorText,
+                requestBody: JSON.stringify(saveHolonRequest, null, 2)
+            });
+            
+            // Log the full error details
+            console.error('[NFT Gallery] linkAgentToNFT: Full error response:', JSON.stringify(errorData, null, 2));
+            
+            throw new Error(errorData.message || errorData.detailedMessage || errorText || `Failed to update NFT: ${updateResponse.status} ${updateResponse.statusText}`);
+        }
+    } catch (error) {
+        console.error('[NFT Gallery] Error linking agent to NFT:', error);
+        throw error;
+    }
+}
+
+function checkNFTHasAgent(nft) {
+    // Try the function from nft-agent-chat.js first
+    if (typeof nftHasAgent !== 'undefined' && typeof nftHasAgent === 'function') {
+        return nftHasAgent(nft);
+    }
+    
+    // Fallback: check metadata directly
+    const hasAgent = !!(nft.metaData?.AgentId || 
+              nft.metaData?.AgentEndpoint ||
+              nft.metaData?.agentId ||
+              nft.metaData?.agentEndpoint ||
+              nft.metaData?.AgentName ||
+              nft.metaData?.agentName ||
+              nft.MetaData?.AgentId ||
+              nft.MetaData?.AgentEndpoint ||
+              nft.MetaData?.agentId ||
+              nft.MetaData?.agentEndpoint);
+    
+    // Debug logging for "Foreign Relations" NFT specifically
+    if (nft.title === 'Foreign Relations' || nft.symbol === 'FOREIGN_RELATIONS') {
+        console.log('[NFT Gallery] Checking Foreign Relations NFT for agent:', {
+            hasAgent,
+            metaData: nft.metaData,
+            MetaData: nft.MetaData,
+            id: nft.id
+        });
+    }
+    
+    return hasAgent;
+}
+
+/**
  * Render NFT card
  */
+/**
+ * Check if URL is a video file
+ */
+function isVideoUrl(url, nft = null) {
+    if (!url) return false;
+    const lowerUrl = url.toLowerCase();
+    
+    // Check file extension
+    const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv', '.m4v'];
+    if (videoExtensions.some(ext => lowerUrl.includes(ext))) {
+        return true;
+    }
+    
+    // Check if URL contains video-related keywords
+    if (lowerUrl.includes('/video/') || lowerUrl.includes('video=true')) {
+        return true;
+    }
+    
+    // Check NFT metadata for category or type
+    if (nft) {
+        // Check category field (various possible locations)
+        const category = nft.category || nft.Category || 
+                        nft.metaData?.category || nft.metaData?.Category ||
+                        nft.jsonMetaData?.properties?.category ||
+                        (typeof nft.jsonMetaData === 'string' ? JSON.parse(nft.jsonMetaData || '{}')?.properties?.category : null);
+        if (category && typeof category === 'string' && category.toLowerCase() === 'video') {
+            console.log('[NFT Gallery] Detected video via category:', category);
+            return true;
+        }
+        
+        // Check if description or title mentions video
+        const description = (nft.description || nft.Description || '').toLowerCase();
+        const title = (nft.title || nft.Title || nft.name || '').toLowerCase();
+        if (description.includes('video') || title.includes('video')) {
+            console.log('[NFT Gallery] Detected video via title/description:', { title, description });
+            return true;
+        }
+        
+        // Check symbol for video indicators
+        const symbol = (nft.symbol || nft.Symbol || '').toLowerCase();
+        if (symbol.includes('video') || symbol.includes('vid')) {
+            console.log('[NFT Gallery] Detected video via symbol:', symbol);
+            return true;
+        }
+    }
+    
+    // Check IPFS gateway URLs - if it's from Pinata/IPFS, check if title/description suggests video
+    if ((lowerUrl.includes('ipfs') || lowerUrl.includes('gateway.pinata')) && nft) {
+        const title = (nft.title || nft.Title || nft.name || '').toLowerCase();
+        const description = (nft.description || nft.Description || '').toLowerCase();
+        if (title.includes('video') || description.includes('video') || title.includes('mp4') || description.includes('mp4')) {
+            console.log('[NFT Gallery] Detected video via IPFS URL + title/description');
+            return true;
+        }
+    }
+    
+    return false;
+}
+
 function renderNFTCard(nft, compact = false) {
     const title = nft.title || nft.name || 'Unnamed NFT';
     const description = nft.description || '';
     const imageUrl = nft.imageUrl || nft.image || nft.thumbnailUrl || nft.thumbnail || '';
+    const isVideo = isVideoUrl(imageUrl, nft);
+    
+    // Debug logging for video detection
+    if (isVideo) {
+        console.log('[NFT Gallery] Rendering video NFT:', { title, imageUrl, isVideo });
+    }
+    
     const chain = getChainName(nft.onChainProvider || nft.provider);
     
     // Handle standard - might be an object
@@ -348,9 +887,28 @@ function renderNFTCard(nft, compact = false) {
         return `
             <div class="nft-gallery-card" style="cursor: pointer;" onclick="switchTab('nft-gallery')">
                 <div class="nft-card-image" style="height: 120px;">
-                    ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />` : ''}
+                    ${imageUrl ? (isVideo ? `
+                        <video 
+                            src="${escapeHtml(imageUrl)}" 
+                            alt="${escapeHtml(title)}"
+                            style="width: 100%; height: 100%; object-fit: cover;"
+                            muted
+                            loop
+                            playsinline
+                            preload="metadata"
+                            crossorigin="anonymous"
+                            onerror="console.error('Video load error:', this.error); this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                            onloadedmetadata="this.style.display='block';"
+                        ></video>
+                    ` : `
+                        <img 
+                            src="${escapeHtml(imageUrl)}" 
+                            alt="${escapeHtml(title)}" 
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" 
+                        />
+                    `) : ''}
                     <div style="display: ${imageUrl ? 'none' : 'flex'}; align-items: center; justify-content: center; height: 100%; color: var(--text-tertiary); font-size: 2rem;">
-                        🖼️
+                        ${isVideo ? '🎬' : '🖼️'}
                     </div>
                 </div>
                 <div class="nft-card-info" style="padding: 0.75rem;">
@@ -369,9 +927,30 @@ function renderNFTCard(nft, compact = false) {
     return `
         <div class="nft-gallery-card" id="nft-card-${nftId}" style="cursor: pointer;" onclick="showNFTDetails('${nftId || ''}')">
             <div class="nft-card-image">
-                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />` : ''}
+                ${imageUrl ? (isVideo ? `
+                    <video 
+                        src="${escapeHtml(imageUrl)}" 
+                        alt="${escapeHtml(title)}"
+                        style="width: 100%; height: 100%; object-fit: cover;"
+                        muted
+                        loop
+                        playsinline
+                        preload="metadata"
+                        crossorigin="anonymous"
+                        onmouseover="this.play().catch(e => console.log('Play failed:', e));"
+                        onmouseout="this.pause();"
+                        onerror="console.error('Video load error:', this.error); this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                        onloadedmetadata="this.style.display='block';"
+                    ></video>
+                ` : `
+                    <img 
+                        src="${escapeHtml(imageUrl)}" 
+                        alt="${escapeHtml(title)}" 
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" 
+                    />
+                `) : ''}
                 <div style="display: ${imageUrl ? 'none' : 'flex'}; align-items: center; justify-content: center; height: 100%; color: var(--text-tertiary); font-size: 3rem;">
-                    🖼️
+                    ${isVideo ? '🎬' : '🖼️'}
                 </div>
                 <div style="position: absolute; top: 0.75rem; right: 0.75rem; padding: 0.25rem 0.5rem; background: rgba(0, 0, 0, 0.7); border-radius: 0.25rem; font-size: 0.75rem; color: var(--text-primary); backdrop-filter: blur(4px); display: flex; align-items: center; gap: 0.375rem;">
                     ${chainLogoHtml}
@@ -427,8 +1006,18 @@ function renderNFTCard(nft, compact = false) {
                     </div>` : ''}
                 </div>
                 <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                    ${checkNFTHasAgent(nft) ? `
+                        <button 
+                            class="btn-primary" 
+                            style="flex: 1; padding: 0.5rem; font-size: 0.875rem;" 
+                            onclick="event.stopPropagation(); if(typeof showNFTAgentChat !== 'undefined') { const nft = ${JSON.stringify(nft)}; showNFTAgentChat(nft); } else { console.warn('showNFTAgentChat not available'); }"
+                            title="Chat with OASIS Assistant"
+                        >
+                            💬 Chat
+                        </button>
+                    ` : ''}
                     ${explorerUrl ? `
-                        <a href="${explorerUrl}" target="_blank" class="btn-secondary" style="flex: 1; text-align: center; padding: 0.5rem; font-size: 0.875rem;" onclick="event.stopPropagation();">
+                        <a href="${explorerUrl}" target="_blank" class="btn-secondary" style="flex: ${(typeof nftHasAgent !== 'undefined' && nftHasAgent(nft)) ? '1' : '1'}; text-align: center; padding: 0.5rem; font-size: 0.875rem;" onclick="event.stopPropagation();">
                             View on Explorer
                         </a>
                     ` : ''}
@@ -729,6 +1318,7 @@ function showNFTDetails(nftId) {
     const title = nft.title || nft.name || 'Unnamed NFT';
     const description = nft.description || '';
     const imageUrl = nft.imageUrl || nft.image || nft.thumbnailUrl || nft.thumbnail || '';
+    const isVideo = isVideoUrl(imageUrl, nft);
     const chain = getChainName(nft.onChainProvider || nft.provider);
     const tokenAddress = nft.nftTokenAddress || nft.tokenAddress || nft.mintAddress || '';
     const txHash = nft.mintTransactionHash || nft.transactionHash || '';
@@ -847,14 +1437,37 @@ function showNFTDetails(nftId) {
                         padding: 1rem;
                         margin-bottom: 1rem;
                     ">
-                        ${imageUrl ? `
-                            <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" style="
+                        ${imageUrl ? (isVideo ? `
+                            <video 
+                                src="${escapeHtml(imageUrl)}" 
+                                alt="${escapeHtml(title)}" 
+                                controls
+                                preload="metadata"
+                                crossorigin="anonymous"
+                                style="
                                 width: 100%;
                                 height: auto;
                                 border-radius: 0.5rem;
                                 display: block;
-                            " />
+                                    max-height: 80vh;
+                                    background: rgba(0, 0, 0, 0.2);
+                                "
+                                onerror="console.error('Video load error in detail view:', this.error, this.src); this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                onloadedmetadata="console.log('Video metadata loaded:', this.videoWidth, 'x', this.videoHeight); this.style.display='block';"
+                                oncanplay="console.log('Video can play');"
+                            ></video>
                         ` : `
+                            <img 
+                                src="${escapeHtml(imageUrl)}" 
+                                alt="${escapeHtml(title)}" 
+                                style="
+                                    width: 100%;
+                                    height: auto;
+                                    border-radius: 0.5rem;
+                                    display: block;
+                                " 
+                            />
+                        `) : `
                             <div style="
                                 width: 100%;
                                 aspect-ratio: 1;
@@ -865,7 +1478,7 @@ function showNFTDetails(nftId) {
                                 justify-content: center;
                                 font-size: 6rem;
                                 color: var(--text-tertiary);
-                            ">🖼️</div>
+                            ">${isVideo ? '🎬' : '🖼️'}</div>
                         `}
                     </div>
                     
@@ -978,6 +1591,27 @@ function showNFTDetails(nftId) {
                                     onmouseover="this.style.color='var(--text-primary)';"
                                     onmouseout="this.style.color='var(--text-secondary)';"
                                 >Traits (${traits.length})</button>
+                            ` : ''}
+                            ${checkNFTHasAgent(nft) ? `
+                                <button 
+                                    onclick="if(typeof showNFTAgentChat !== 'undefined') { const nftData = ${JSON.stringify(nft)}; showNFTAgentChat(nftData); } else { console.warn('showNFTAgentChat not available'); }"
+                                    class="nft-details-tab"
+                                    style="
+                                        background: var(--accent-color, #3b82f6);
+                                        border: none;
+                                        color: white;
+                                        padding: 0.75rem 1.5rem;
+                                        cursor: pointer;
+                                        font-size: 0.875rem;
+                                        border-radius: 0.5rem;
+                                        margin-left: auto;
+                                        transition: all 0.2s;
+                                        font-weight: 500;
+                                    "
+                                    onmouseover="this.style.opacity='0.9';"
+                                    onmouseout="this.style.opacity='1';"
+                                    title="Chat with OASIS Codebase Assistant"
+                                >💬 Chat with Agent</button>
                             ` : ''}
                         </div>
                     </div>
@@ -1334,6 +1968,24 @@ if (typeof window !== 'undefined') {
     } else {
         initNFTGallery();
     }
+    
+    // Listen for auth events to refresh and reload NFTs
+    window.addEventListener('oasis:auth:login', () => {
+        console.log('[NFT Gallery] Auth login event received, refreshing...');
+        refreshNFTGalleryAuth();
+        if (nftGalleryState.avatarId) {
+            loadNFTs();
+        }
+    });
+    
+    // Also listen for custom auth events
+    document.addEventListener('auth:login', () => {
+        console.log('[NFT Gallery] Custom auth login event received, refreshing...');
+        refreshNFTGalleryAuth();
+        if (nftGalleryState.avatarId) {
+            loadNFTs();
+        }
+    });
 
     // Export functions
     window.loadNFTs = loadNFTs;
@@ -1345,4 +1997,7 @@ if (typeof window !== 'undefined') {
     window.sendNFT = sendNFT;
     window.switchNFTDetailsTab = switchNFTDetailsTab;
     window.nftGalleryState = nftGalleryState;
+    window.refreshNFTGalleryAuth = refreshNFTGalleryAuth;
+    window.checkNFTHasAgent = checkNFTHasAgent;
+    window.linkAgentToNFT = linkAgentToNFT;
 }

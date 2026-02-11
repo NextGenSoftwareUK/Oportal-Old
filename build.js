@@ -12,16 +12,111 @@ if (!fs.existsSync(distDir)) {
   console.log('✅ Created dist directory');
 }
 
-// Copy portal.html to dist
-const portalHtml = path.join(__dirname, 'portal.html');
-const distHtml = path.join(distDir, 'portal.html');
+// Files and directories to copy
+const filesToCopy = [
+  'portal.html',
+  'content-verification.html',
+  'index.html',
+  'styles.css',
+  'content-verification.css',
+  'favicon.png',
+  'oasis-logo.png',
+  'neo4j.webp'
+];
 
-if (fs.existsSync(portalHtml)) {
-  fs.copyFileSync(portalHtml, distHtml);
-  console.log('✅ Copied portal.html to dist/');
-} else {
-  console.error('❌ Error: portal.html not found');
-  process.exit(1);
+const dirsToCopy = [
+  'api',
+  'logos'
+];
+
+const jsFilesToCopy = [
+  'script.js',
+  'avatar-dashboard.js',
+  'bridge.js',
+  'data-management.js',
+  'nft-mint-studio.js',
+  'oracle.js',
+  'telegram-gamification.js',
+  'wallet.js',
+  'star-dashboard.js',
+  'quest-builder.js',
+  'quest-interface.js',
+  'mission-interface.js',
+  'geonft-interface.js',
+  'developer-tools.js',
+  'reform-dashboard.js',
+  'content-verification.js',
+  'ai-nft-assistant.js',
+  'star-api-config.js',
+  'validate.js'
+];
+
+// Copy individual files
+console.log('\n📄 Copying files...');
+filesToCopy.forEach(file => {
+  const src = path.join(__dirname, file);
+  const dest = path.join(distDir, file);
+  
+  if (fs.existsSync(src)) {
+    // Create subdirectories if needed
+    const destDir = path.dirname(dest);
+    if (!fs.existsSync(destDir)) {
+      fs.mkdirSync(destDir, { recursive: true });
+    }
+    
+    fs.copyFileSync(src, dest);
+    console.log(`✅ Copied ${file}`);
+  } else {
+    console.log(`⚠️  Warning: ${file} not found, skipping`);
+  }
+});
+
+// Copy JavaScript files
+console.log('\n📜 Copying JavaScript files...');
+jsFilesToCopy.forEach(file => {
+  const src = path.join(__dirname, file);
+  const dest = path.join(distDir, file);
+  
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, dest);
+    console.log(`✅ Copied ${file}`);
+  } else {
+    console.log(`⚠️  Warning: ${file} not found, skipping`);
+  }
+});
+
+// Copy directories recursively
+console.log('\n📁 Copying directories...');
+dirsToCopy.forEach(dir => {
+  const src = path.join(__dirname, dir);
+  const dest = path.join(distDir, dir);
+  
+  if (fs.existsSync(src) && fs.statSync(src).isDirectory()) {
+    copyDirectory(src, dest);
+    console.log(`✅ Copied ${dir}/ directory`);
+  } else {
+    console.log(`⚠️  Warning: ${dir}/ not found, skipping`);
+  }
+});
+
+// Helper function to copy directory recursively
+function copyDirectory(src, dest) {
+  if (!fs.existsSync(dest)) {
+    fs.mkdirSync(dest, { recursive: true });
+  }
+  
+  const entries = fs.readdirSync(src, { withFileTypes: true });
+  
+  for (const entry of entries) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    
+    if (entry.isDirectory()) {
+      copyDirectory(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
 }
 
 // Create a simple index.html that redirects to portal.html
@@ -49,7 +144,11 @@ This directory contains the built portal files.
 
 ## Files
 - \`portal.html\` - Main portal page
+- \`content-verification.html\` - Content verification page
 - \`index.html\` - Redirect to portal.html
+- All JavaScript modules
+- All CSS files
+- All assets and images
 
 ## Deployment
 
@@ -67,6 +166,22 @@ python3 -m http.server 8080
 \`\`\`
 
 Then visit: http://localhost:8080/portal.html
+
+## Features Included
+
+✅ Portal Dashboard
+✅ Content Verification Platform
+✅ Avatar Management
+✅ Wallet Management
+✅ NFT Mint Studio
+✅ Cross-Chain Bridge
+✅ Data Management
+✅ Oracle Service
+✅ Telegram Gamification
+✅ Developer Tools
+✅ STAR Dashboard
+✅ Quest & Mission System
+✅ GeoNFT Interface
 `;
 
 fs.writeFileSync(path.join(distDir, 'README.md'), readme);
@@ -91,13 +206,4 @@ console.log('\n📋 Next steps:');
 console.log('   - Test locally: cd dist && python3 -m http.server 8080');
 console.log('   - Deploy to Vercel: vercel --prod');
 console.log('   - Deploy to Netlify: netlify deploy --prod');
-
-
-
-
-
-
-
-
-
-
+console.log('\n🎉 Portal is ready to deploy!');

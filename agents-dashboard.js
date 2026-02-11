@@ -27,15 +27,10 @@ const agentsDashboardState = {
 function getAgentsAPIBaseURL() {
     const hostname = window.location.hostname;
     const protocol = window.location.protocol;
-    
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
         return 'https://localhost:5004';
     }
-    
-    if (protocol === 'https:') {
-        return 'https://api.oasisplatform.world';
-    }
-    return 'http://api.oasisplatform.world';
+    return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
 }
 
 /**
@@ -947,7 +942,10 @@ function renderAgentCards(agents) {
                     ` : ''}
                     <h3 style="font-size: 1.125rem; font-weight: 500; color: var(--text-primary); flex: 1;">${agentName}</h3>
                 </div>
-                ${servRegistered ? '<span style="padding: 0.25rem 0.5rem; background: rgba(0, 255, 0, 0.1); border-radius: 4px; font-size: 0.75rem; color: #00ff00;">SERV</span>' : ''}
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    ${servRegistered ? '<span style="padding: 0.25rem 0.5rem; background: rgba(0, 255, 0, 0.1); border-radius: 4px; font-size: 0.75rem; color: #00ff00;">SERV</span>' : ''}
+                    ${agent.nftMinted || agent.nftTokenId ? '<span style="padding: 0.25rem 0.5rem; background: rgba(255, 215, 0, 0.1); border-radius: 4px; font-size: 0.75rem; color: #ffd700;">NFT</span>' : ''}
+                </div>
             </div>
             <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">${description}</p>
             ${services.length > 0 ? `
@@ -1013,8 +1011,8 @@ function switchAgentsView(view) {
         } else if (view === 'my-agents') {
             loadMyAgents();
         } else if (view === 'marketplace') {
-            // Marketplace view - load available agents for now
-            loadAvailableAgents();
+            // Marketplace view - load NFT-backed agents
+            loadMarketplaceAgents();
         } else if (view === 'overview') {
             loadAgentsStats();
         }
@@ -1097,6 +1095,12 @@ async function loadAgentsStats() {
                 const agents = Array.isArray(data.result) ? data.result : (data.result.result || []);
                 agentsDashboardState.stats.availableAgentsCount = agents.length;
             }
+        }
+        
+        // Calculate NFT agents count from available agents (if already loaded)
+        // Otherwise it will be calculated when available agents are loaded
+        if (agentsDashboardState.availableAgents && agentsDashboardState.availableAgents.length > 0) {
+            agentsDashboardState.stats.nftAgentsCount = agentsDashboardState.availableAgents.filter(a => a.nftMinted || a.nftTokenId).length;
         }
         
         updateAgentsStatsDisplay();
@@ -1234,6 +1238,53 @@ async function loadMyAgents() {
                     agent.servRegistered = servAgents.some(sa => 
                         (sa.agentId || sa.id || sa.agent_id) === agentId
                     );
+                    
+                    // Load NFT information for this agent (public endpoint, no auth needed)
+                    try {
+                        const nftResponse = await fetch(`${agentsDashboardState.baseUrl}/api/a2a/agent/${agentId}/nft`);
+                        if (nftResponse.ok) {
+                            const nftData = await nftResponse.json();
+                            // Check for error in response
+                            if (nftData.error) {
+                                // Backend returned an error (e.g., "Object reference not set")
+                                console.warn(`Agent ${agentId} NFT error: ${nftData.error}`);
+                                agent.nftMinted = false;
+                                agent.nftTokenId = null;
+                                agent.nft = null;
+                            } else {
+                                const nft = nftData.nft || nftData.result?.nft || nftData.result;
+                                if (nft) {
+                                    agent.nftMinted = true;
+                                    agent.nftTokenId = nft.id || nft.nftId || nft.tokenId;
+                                    agent.nftTokenAddress = nft.nftTokenAddress || nft.tokenAddress || nft.mintAddress;
+                                    agent.nft = nft; // Store full NFT object for later use
+                                    console.log(`Agent ${agentId} has NFT:`, nft.id || nft.nftId);
+                                } else {
+                                    agent.nftMinted = false;
+                                    agent.nftTokenId = null;
+                                    agent.nft = null;
+                                }
+                            }
+                        } else if (nftResponse.status === 404) {
+                            // Agent has no NFT - this is fine
+                            agent.nftMinted = false;
+                            agent.nftTokenId = null;
+                            agent.nft = null;
+                        } else {
+                            // Other error status - log but don't break
+                            const errorData = await nftResponse.json().catch(() => ({}));
+                            console.warn(`Agent ${agentId} NFT request failed (${nftResponse.status}):`, errorData.error || errorData.message || nftResponse.statusText);
+                            agent.nftMinted = false;
+                            agent.nftTokenId = null;
+                            agent.nft = null;
+                        }
+                    } catch (nftError) {
+                        // Silently handle errors - don't break the UI
+                        console.warn(`Could not load NFT info for agent ${agentId}:`, nftError.message || nftError);
+                        agent.nftMinted = false;
+                        agent.nftTokenId = null;
+                        agent.nft = null;
+                    }
                     
                     // Load wallet information for this agent (which blockchains have wallets)
                     try {
@@ -1531,6 +1582,62 @@ async function loadAvailableAgents() {
         });
         agentsDashboardState.availableAgents = Array.from(allAgentsMap.values());
         
+        // Enrich agents with NFT information (fetch in parallel for performance)
+        const nftEnrichmentPromises = agentsDashboardState.availableAgents.slice(0, 50).map(async (agent) => {
+            try {
+                const agentId = agent.agentId || agent.id || agent.agent_id;
+                if (!agentId) return agent;
+                
+                // Fetch NFT info (public endpoint, no auth needed)
+                const nftResponse = await fetch(`${agentsDashboardState.baseUrl}/api/a2a/agent/${agentId}/nft`);
+                if (nftResponse.ok) {
+                    const nftData = await nftResponse.json();
+                    // Check for error in response
+                    if (nftData.error) {
+                        // Backend returned an error (e.g., "Object reference not set")
+                        // Silently handle - don't log to avoid console spam
+                        agent.nftMinted = false;
+                        agent.nftTokenId = null;
+                        agent.nft = null;
+                    } else {
+                        const nft = nftData.nft || nftData.result?.nft || nftData.result;
+                        if (nft) {
+                            agent.nftMinted = true;
+                            agent.nftTokenId = nft.id || nft.nftId || nft.tokenId;
+                            agent.nftTokenAddress = nft.nftTokenAddress || nft.tokenAddress || nft.mintAddress;
+                            agent.nft = nft;
+                        } else {
+                            agent.nftMinted = false;
+                            agent.nftTokenId = null;
+                            agent.nft = null;
+                        }
+                    }
+                } else if (nftResponse.status === 404) {
+                    agent.nftMinted = false;
+                    agent.nftTokenId = null;
+                    agent.nft = null;
+                } else {
+                    // Other error status - silently handle
+                    agent.nftMinted = false;
+                    agent.nftTokenId = null;
+                    agent.nft = null;
+                }
+            } catch (nftError) {
+                // Silently fail - agent just won't have NFT info
+                agent.nftMinted = false;
+                agent.nftTokenId = null;
+                agent.nft = null;
+            }
+            return agent;
+        });
+        
+        // Wait for NFT enrichment to complete (with timeout to not block UI)
+        await Promise.allSettled(nftEnrichmentPromises);
+        
+        // Update NFT stats
+        const nftAgentsCount = agentsDashboardState.availableAgents.filter(a => a.nftMinted || a.nftTokenId).length;
+        agentsDashboardState.stats.nftAgentsCount = nftAgentsCount;
+        
         // Update display if on browse view
         if (agentsDashboardState.currentView === 'browse') {
             const container = document.getElementById('agents-browse-grid');
@@ -1542,6 +1649,46 @@ async function loadAvailableAgents() {
         updateAgentsStatsDisplay();
     } catch (error) {
         console.error('Error loading available agents:', error);
+    }
+}
+
+/**
+ * Load Marketplace Agents (NFT-backed agents)
+ */
+async function loadMarketplaceAgents() {
+    try {
+        // First load all available agents
+        await loadAvailableAgents();
+        
+        // Filter to only NFT-backed agents
+        const nftAgents = agentsDashboardState.availableAgents.filter(agent => 
+            agent.nftMinted || agent.nftTokenId || agent.nft
+        );
+        
+        // Update marketplace grid
+        const container = document.getElementById('marketplace-agents-grid');
+        if (container) {
+            if (nftAgents.length === 0) {
+                container.innerHTML = `
+                    <div class="portal-card" style="padding: 3rem; text-align: center; grid-column: 1 / -1;">
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">No NFT-backed agents available yet</p>
+                        <p style="color: var(--text-tertiary); font-size: 0.875rem;">Agents with NFTs will appear here for trading</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = renderAgentCards(nftAgents);
+            }
+        }
+    } catch (error) {
+        console.error('Error loading marketplace agents:', error);
+        const container = document.getElementById('marketplace-agents-grid');
+        if (container) {
+            container.innerHTML = `
+                <div class="portal-card" style="padding: 3rem; text-align: center; grid-column: 1 / -1;">
+                    <p style="color: #ff4444;">Error loading marketplace agents. Please try again.</p>
+                </div>
+            `;
+        }
     }
 }
 
@@ -3331,7 +3478,13 @@ async function mintAgentNFT(agentId) {
         if (response.ok) {
             const result = await response.json();
             alert('Agent NFT minted successfully!');
-            await loadMyAgents(); // Refresh list
+            // Refresh both my agents and available agents to update NFT status
+            await loadMyAgents();
+            await loadAvailableAgents();
+            // If on marketplace view, refresh that too
+            if (agentsDashboardState.currentView === 'marketplace') {
+                await loadMarketplaceAgents();
+            }
         } else {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.message || 'Failed to mint NFT');

@@ -5,11 +5,9 @@
 const starDashboardState = {
     baseUrl: (() => {
         const hostname = window.location.hostname;
-        if (hostname === 'localhost' || hostname === '127.0.0.1') {
-            return 'https://localhost:5004';  // Local API runs on HTTPS port 5004
-        }
         const protocol = window.location.protocol;
-        return protocol === 'https:' ? 'https://api.oasisplatform.world' : 'http://api.oasisplatform.world';
+        if (hostname === 'localhost' || hostname === '127.0.0.1') return 'http://localhost:5003';
+        return protocol === 'https:' ? 'https://api.oasisweb4.com' : 'http://api.oasisweb4.com';
     })(),
     authToken: null,
     avatarId: null,
