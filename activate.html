@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activate Your OASIS Avatar</title>
+  <style>
+    :root{
+      --bg:#050816;
+      --panel:rgba(10,21,53,.9);
+      --line:rgba(0,229,255,.18);
+      --cyan:#00e5ff;
+      --text:#e8f6ff;
+      --dim:#9bb3c8;
+      --heading:#f4fbff;
+      --ok:#35d07f;
+      --err:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter,system-ui,-apple-system,sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(0,229,255,.09), transparent 30%),
+        linear-gradient(180deg,#030611 0%,#050816 100%);
+      color:var(--text);
+    }
+    .wrap{max-width:780px;margin:0 auto;padding:42px 20px 56px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+    .brand{font-size:18px;font-weight:700;letter-spacing:.18em;color:var(--cyan)}
+    .back{color:var(--cyan);text-decoration:none;font-size:12px;letter-spacing:.08em;transition:filter .25s ease,transform .25s ease}
+    .back:hover{filter:drop-shadow(0 0 8px rgba(0,229,255,1)) drop-shadow(0 0 20px rgba(0,229,255,.8));transform:translateY(-1px)}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
+    h1{margin:0 0 12px;font-size:clamp(28px,4vw,42px);line-height:1.08;color:var(--heading)}
+    .intro{margin:0 0 20px;color:var(--dim);font-size:16px;line-height:1.6}
+    .meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+    .pill{border:1px solid rgba(0,229,255,.2);background:rgba(0,229,255,.05);color:var(--cyan);border-radius:999px;padding:8px 12px;font-size:12px;letter-spacing:.08em}
+    label{display:block;margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+    input{
+      width:100%;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.08);
+      color:var(--text);
+      border-radius:12px;
+      padding:14px 14px;
+      font-size:15px;
+      outline:none;
+      transition:border-color .2s, box-shadow .2s;
+    }
+    input:focus{border-color:rgba(0,229,255,.55);box-shadow:0 0 0 3px rgba(0,229,255,.12)}
+    .field{margin-bottom:16px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .btn{
+      width:100%;
+      margin-top:6px;
+      background:linear-gradient(135deg, rgba(0,229,255,.18), rgba(0,229,255,.08));
+      border:1px solid rgba(0,229,255,.32);
+      color:var(--heading);
+      border-radius:12px;
+      padding:14px 16px;
+      font-size:14px;
+      font-weight:700;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      cursor:pointer;
+      transition:transform .2s, box-shadow .2s, border-color .2s, background .2s;
+    }
+    .btn:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(0,229,255,.1),0 10px 30px rgba(0,229,255,.12)}
+    .btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
+    .status{margin-top:16px;font-size:14px;line-height:1.6}
+    .status.ok{color:var(--ok)}
+    .status.err{color:var(--err)}
+    .small{margin-top:16px;color:var(--dim);font-size:13px;line-height:1.6}
+    .success{display:none;margin-top:18px;padding:18px;border-radius:14px;border:1px solid rgba(53,208,127,.35);background:rgba(53,208,127,.08)}
+    .success a{display:inline-block;margin-top:12px;color:var(--cyan);text-decoration:none}
+    @media(max-width:720px){.panel{padding:20px}.row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">OASIS</div>
+      <a class="back" href="/">Back to portal</a>
+    </div>
+
+    <div class="panel">
+      <h1>Activate Your Avatar</h1>
+      <p class="intro">Verify the avatar linked to your founder purchase, then choose your own password to finish setup.</p>
+
+      <div class="meta">
+        <span class="pill" id="emailPill">Email required</span>
+        <span class="pill" id="keyPill">Activation required</span>
+      </div>
+
+      <form id="activateForm">
+        <div class="field">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required />
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm password</label>
+          <input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required />
+        </div>
+        <button class="btn" id="submitBtn" type="submit">Activate avatar</button>
+      </form>
+
+      <div id="status" class="status"></div>
+      <div id="success" class="success">
+        <div style="font-weight:700;color:var(--heading);margin-bottom:6px">Avatar activated</div>
+        <div>Your password has been updated and your avatar is ready for portal sign-in.</div>
+        <a href="/">Go to the portal</a>
+      </div>
+
+      <div class="small">
+        If the email is missing or the link expired, please return to the founder flow and request a fresh activation email.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const activationKey = params.get('key') || '';
+    const email = params.get('email') || '';
+    const status = document.getElementById('status');
+    const success = document.getElementById('success');
+    const submitBtn = document.getElementById('submitBtn');
+
+    const apiBase = '/api/activate-avatar';
+
+    document.getElementById('emailPill').textContent = email ? email : 'Email missing';
+    document.getElementById('keyPill').textContent = activationKey ? 'Activation token loaded' : 'Activation token missing';
+
+    if (!activationKey || !email) {
+      status.textContent = 'The activation link is incomplete. Please open the link from your email again.';
+      status.className = 'status err';
+      submitBtn.disabled = true;
+    }
+
+    document.getElementById('activateForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = '';
+      status.className = 'status';
+      success.style.display = 'none';
+
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (!newPassword || newPassword.length < 8) {
+        status.textContent = 'Please enter a password with at least 8 characters.';
+        status.className = 'status err';
+        return;
+      }
+
+      if (newPassword !== confirmPassword) {
+        status.textContent = 'The passwords do not match.';
+        status.className = 'status err';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Activating...';
+
+      try {
+        const response = await fetch(apiBase, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ activationKey, email, newPassword })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+
+        status.textContent = 'Your avatar is activated and your password has been updated.';
+        status.className = 'status ok';
+        success.style.display = 'block';
+        document.getElementById('activateForm').reset();
+      } catch (error) {
+        status.textContent = error.message || 'Activation failed.';
+        status.className = 'status err';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Activate avatar';
+      }
+    });
+  </script>
+</body>
+</html>

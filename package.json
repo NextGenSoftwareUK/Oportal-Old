@@ -18,7 +18,8 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "html-validator": "^5.1.17"
+    "html-validator": "^5.1.17",
+    "redis": "^4.7.1"
   }
 }
 

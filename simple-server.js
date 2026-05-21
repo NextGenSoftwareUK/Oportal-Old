@@ -7,7 +7,21 @@ const BASE_DIR = path.join(__dirname, '..');
 
 const server = http.createServer((req, res) => {
   if (req.url === '/portal' || req.url === '/portal/') {
+    res.writeHead(301, { Location: '/' });
+    res.end();
+  } else if (req.url === '/' || req.url === '/index.html') {
     const filePath = path.join(BASE_DIR, 'portal', 'portal');
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('File not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+  } else if (req.url === '/activate' || req.url === '/activate/') {
+    const filePath = path.join(BASE_DIR, 'activate.html');
     fs.readFile(filePath, (err, data) => {
       if (err) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -87,7 +101,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`🚀 Server running at http://localhost:${PORT}/`);
-  console.log(`📍 Portal: http://localhost:${PORT}/portal`);
+  console.log(`📍 Portal: http://localhost:${PORT}/`);
 });
 
 

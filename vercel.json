@@ -11,6 +11,18 @@
       "destination": "/portal.html"
     }
   ],
+  "redirects": [
+    {
+      "source": "/portal",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/portal/",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*\\.js)$",

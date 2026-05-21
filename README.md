@@ -127,7 +127,7 @@ Centralized API client that handles all communication with the OASIS backend:
 
 3. **Open the portal**
    
-   Navigate to: **http://localhost:8080/portal/portal.html**
+   Navigate to: **http://localhost:8080/**
 
 ### Alternative: Using the Portal's Simple Server
 

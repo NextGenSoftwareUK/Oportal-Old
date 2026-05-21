@@ -24,7 +24,7 @@ cd oportal-repo
 node simple-server.js
 ```
 
-Then open: **http://localhost:8080/portal**
+Then open: **http://localhost:8080/**
 
 ### Option 3: Using npm
 
@@ -40,7 +40,7 @@ Then open: **http://localhost:8080/portal.html**
 ## Access Points
 
 ### Main Portal
-- **URL:** http://localhost:8080/portal.html
+- **URL:** http://localhost:8080/
 - **Features:** Dashboard, Wallets, NFTs, STAR, etc.
 
 ### Content Verification Platform
