@@ -10,7 +10,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(301, { Location: '/' });
     res.end();
   } else if (req.url === '/' || req.url === '/index.html') {
-    const filePath = path.join(BASE_DIR, 'portal', 'portal');
+    const filePath = path.join(BASE_DIR, 'portal.html');
     fs.readFile(filePath, (err, data) => {
       if (err) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });

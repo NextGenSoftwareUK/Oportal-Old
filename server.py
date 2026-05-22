@@ -14,10 +14,9 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         if self.path in ('/', '/index.html'):
             try:
-                # Server runs from OASIS_CLEAN, file is at portal/portal
                 script_dir = os.path.dirname(os.path.abspath(__file__))
                 base_dir = os.path.dirname(script_dir)
-                file_path = os.path.join(base_dir, 'portal', 'portal')
+                file_path = os.path.join(base_dir, 'portal.html')
                 print(f"DEBUG: Looking for file at: {file_path}")  # Debug output
                 print(f"DEBUG: File exists: {os.path.exists(file_path)}")  # Debug output
                 

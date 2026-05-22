@@ -119,23 +119,20 @@ function copyDirectory(src, dest) {
   }
 }
 
-// Create a simple index.html that redirects to portal.html
+// Create a simple index.html placeholder; the server/rewrite serves the portal at root
 const indexHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=portal.html">
     <title>OASIS Portal</title>
-    <script>window.location.href = 'portal.html';</script>
 </head>
 <body>
-    <p>Redirecting to <a href="portal.html">portal.html</a>...</p>
 </body>
 </html>`;
 
 fs.writeFileSync(path.join(distDir, 'index.html'), indexHtml);
-console.log('✅ Created index.html redirect');
+console.log('✅ Created index.html placeholder');
 
 // Create README for dist
 const readme = `# OASIS Portal - Build Output
