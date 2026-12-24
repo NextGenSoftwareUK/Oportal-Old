@@ -117,10 +117,25 @@ test('a pending email change is confirmed with the code, then signs in again', a
     await step.getByRole('button', { name: 'Confirm' }).click();
     await expect(step.getByRole('status')).toContainText('Taking you to sign in');
     expect(await page.evaluate(() => localStorage.getItem('oasis_auth'))).toBeNull();
+
+    // The page reloads and offers sign-in, with the reason
+    await page.waitForEvent('load');
+    await page.setContent('<div id="avatarAuthScreen" hidden><div id="avatarAuthError" style="display: none;"></div></div>');
+    await page.evaluate(() => { window.openLoginModal = () => { document.getElementById('avatarAuthScreen').hidden = false; }; });
+    await page.addScriptTag({ url: ORIGIN + '/dashboard.js' });
+    await expect(page.locator('#avatarAuthError')).toBeVisible();
+    await expect(page.locator('#avatarAuthError')).toHaveText('Your email address has been changed. Please sign in again.');
 });
 
 test('cancelling a pending email change closes the step', async ({ page }) => {
     await changeEmail(page, 'pending');
     await page.locator('[data-email-code]').getByRole('button', { name: 'Cancel' }).click();
     await expect(page.locator('[data-email-code]')).toHaveCount(0);
+});
+
+test('the portal page has the sign-in panel the dashboard opens', () => {
+    const html = require('fs').readFileSync(path.join(__dirname, '..', '..', 'portal.html'), 'utf8');
+    for (const needed of ['function openLoginModal(', 'id="avatarAuthScreen"', 'id="avatarAuthError"', 'avatar-dashboard.js']) {
+        expect(html).toContain(needed);
+    }
 });

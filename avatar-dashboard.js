@@ -771,7 +771,8 @@ function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
             // Confirming ends every session, so this one is cleared and the person signs in again
             localStorage.removeItem('oasis_auth');
             status.textContent = 'Your email address has been changed. Taking you to sign in...';
-            setTimeout(() => window.location.assign('/'), 1500);
+            sessionStorage.setItem('oasis_email_changed', '1');
+            setTimeout(() => window.location.reload(), 1500);
         });
     });
     resend.addEventListener('click', () => {
@@ -796,4 +797,22 @@ function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
         loadAvatarDashboard();
     });
     code.focus();
+}
+
+// After an email change every session ends: open the portal's own sign-in panel and say why
+function avatarDashboardAskToSignInAgain() {
+    if (!sessionStorage.getItem('oasis_email_changed')) return;
+    sessionStorage.removeItem('oasis_email_changed');
+    if (typeof openLoginModal === 'function') openLoginModal();
+    const box = document.getElementById('avatarAuthError');
+    if (box) {
+        box.textContent = 'Your email address has been changed. Please sign in again.';
+        box.style.display = 'block';
+    }
+}
+
+if (document.readyState === 'complete') {
+    avatarDashboardAskToSignInAgain();
+} else {
+    window.addEventListener('load', avatarDashboardAskToSignInAgain);
 }
