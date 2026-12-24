@@ -57,6 +57,7 @@ for (const api of ['today', 'new']) {
                 await current(page).fill('right-one');
                 await page.locator('#avatar-save-btn').click();
                 await expect(page.locator('#avatar-edit-success')).toBeVisible();
+                await expect(page.locator('#avatar-edit-success')).toContainText(what === 'email' ? 'sign in again' : 'successfully');
                 expect(sent[0][what]).toBe(value);
                 expect(sent[0].currentPassword).toBe('right-one');
                 await expect(current(page)).toHaveValue('');

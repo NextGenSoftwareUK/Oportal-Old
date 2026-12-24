@@ -661,15 +661,19 @@ async function avatarDashboardSaveProfile(event) {
 
         // Show success message
         if (successDiv) {
-            successDiv.textContent = 'Profile updated successfully!';
+            successDiv.textContent = changes.email
+                ? 'Profile updated. Verify your new email address, then sign in again.'
+                : 'Profile updated successfully!';
             successDiv.style.display = 'block';
         }
 
-        // Reload profile after a short delay
-        setTimeout(() => {
-            avatarDashboardState.isEditing = false;
-            loadAvatarDashboard();
-        }, 1500);
+        // Reload profile after a short delay. An email change ends the session, so keep the message on screen
+        if (!changes.email) {
+            setTimeout(() => {
+                avatarDashboardState.isEditing = false;
+                loadAvatarDashboard();
+            }, 1500);
+        }
     } catch (error) {
         console.error('Error updating profile:', error);
         if (errorDiv) {
