@@ -196,6 +196,10 @@ async function updateAvatarProfile(avatarId, updateData) {
     }
 
     const data = await response.json();
+    // The API can refuse a change with HTTP 200 and isError set
+    if (data.isError || data.result?.isError) {
+        throw new Error(data.result?.message || data.message || 'Failed to update profile.');
+    }
     return data.result?.result || data.result || data;
 }
 
@@ -382,6 +386,7 @@ function renderEditProfileForm(avatar) {
                     <input 
                         type="email" 
                         id="avatar-email" 
+                        oninput="avatarDashboardToggleCurrentPassword()"
                         name="email" 
                         class="form-control"
                         value="${avatar?.email || ''}"
@@ -394,10 +399,18 @@ function renderEditProfileForm(avatar) {
                     <input 
                         type="password" 
                         id="avatar-password" 
+                        autocomplete="new-password"
+                        oninput="avatarDashboardToggleCurrentPassword()"
                         name="password" 
                         class="form-control"
                         placeholder="Enter new password"
                     />
+                </div>
+
+                <div class="form-group" id="avatar-current-password-group" style="display: none;">
+                    <label for="avatar-current-password">Current password</label>
+                    <input type="password" id="avatar-current-password" name="currentPassword" autocomplete="current-password">
+                    <a href="https://oportal.oasisomniverse.one/avatar/forgot-password/" target="_blank" rel="noopener">Forgot your password, or never set one?</a>
                 </div>
 
                 <div id="avatar-edit-error" class="error-message" style="display: none;"></div>
@@ -562,6 +575,28 @@ function avatarDashboardCancelEdit() {
     }
 }
 
+// The email or password differs from what the account has now
+function avatarDashboardCredentialChanges() {
+    const email = (document.getElementById('avatar-email')?.value || '').trim();
+    const password = document.getElementById('avatar-password')?.value || '';
+    return {
+        email: email !== '' && email !== (avatarDashboardState.avatar?.email || ''),
+        password: password !== ''
+    };
+}
+
+// Ask for the current password only when the email or password is being changed
+function avatarDashboardToggleCurrentPassword() {
+    const changes = avatarDashboardCredentialChanges();
+    const needed = changes.email || changes.password;
+    const group = document.getElementById('avatar-current-password-group');
+    const input = document.getElementById('avatar-current-password');
+    if (!group || !input) return;
+    group.style.display = needed ? '' : 'none';
+    input.required = needed;
+    if (!needed) input.value = '';
+}
+
 // Save profile function
 async function avatarDashboardSaveProfile(event) {
     event.preventDefault();
@@ -582,6 +617,10 @@ async function avatarDashboardSaveProfile(event) {
         email: formData.get('email') || undefined,
         password: formData.get('password') || undefined
     };
+
+    const changes = avatarDashboardCredentialChanges();
+    if (!changes.email) delete updateData.email;
+    if (changes.email || changes.password) updateData.currentPassword = formData.get('currentPassword') || undefined;
 
     // Remove undefined values
     Object.keys(updateData).forEach(key => {
@@ -641,6 +680,9 @@ async function avatarDashboardSaveProfile(event) {
             saveBtn.disabled = false;
             saveBtn.textContent = 'Save Changes';
         }
+    } finally {
+        const currentPassword = document.getElementById('avatar-current-password');
+        if (currentPassword) currentPassword.value = '';
     }
 }
 
