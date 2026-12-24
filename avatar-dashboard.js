@@ -622,6 +622,9 @@ async function avatarDashboardSaveProfile(event) {
     if (!changes.email) delete updateData.email;
     if (changes.email || changes.password) updateData.currentPassword = formData.get('currentPassword') || undefined;
 
+    // The API requires a new password to be confirmed
+    if (updateData.password) updateData.confirmPassword = updateData.password;
+
     // Remove undefined values
     Object.keys(updateData).forEach(key => {
         if (updateData[key] === undefined || updateData[key] === '') {
