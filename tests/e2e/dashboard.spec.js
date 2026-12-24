@@ -12,13 +12,21 @@ async function open(page, api) {
         const url = new URL(route.request().url());
         if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<div id="avatar-dashboard-content"></div>' });
         if (url.pathname === '/dashboard.js') return route.fulfill({ path: script, contentType: 'text/javascript' });
+        if (/\/(confirm-email-change|change-email)$/.test(url.pathname)) {
+            const body = route.request().postDataJSON();
+            sent.push(body);
+            const bad = body.code !== undefined && body.code !== '123456';
+            return route.fulfill({ json: bad ? { result: { isError: true, message: 'The confirmation code is not valid or has expired.' } } : { result: { result: true } } });
+        }
         if (url.pathname.includes('/update-by-id/')) {
             const body = route.request().postDataJSON();
             sent.push(body);
-            const needs = body.password !== undefined || body.email !== undefined;
-            if (api === 'new' && needs && body.currentPassword !== 'right-one')
+            const needs = body.password !== undefined || body.email !== undefined || body.username !== undefined;
+            if (api !== 'today' && needs && body.currentPassword !== 'right-one')
                 return route.fulfill({ json: { result: { isError: true, message: 'The current password is not correct.' } } });
-            return route.fulfill({ json: { result: { result: { ...avatar, ...body, password: undefined, currentPassword: undefined } } } });
+            // A pending change comes back with the old address still on the avatar
+            const pending = api === 'pending' ? { email: avatar.email } : {};
+            return route.fulfill({ json: { result: { result: { ...avatar, ...body, ...pending, password: undefined, currentPassword: undefined } } } });
         }
         if (url.pathname.includes('avatar')) return route.fulfill({ json: { result: { result: avatar } } });
         return route.fulfill({ status: 404, body: '' });
@@ -42,11 +50,12 @@ for (const api of ['today', 'new']) {
             await page.locator('#avatar-save-btn').click();
             await expect(page.locator('#avatar-edit-success')).toBeVisible();
             expect(sent[0]).not.toHaveProperty('email');
+            expect(sent[0]).not.toHaveProperty('username');
             expect(sent[0]).not.toHaveProperty('password');
             expect(sent[0]).not.toHaveProperty('currentPassword');
         });
 
-        for (const [what, selector, value] of [['email', '#avatar-email', 'new@example.com'], ['password', '#avatar-password', 'a-new-password']]) {
+        for (const [what, selector, value] of [['email', '#avatar-email', 'new@example.com'], ['password', '#avatar-password', 'a-new-password'], ['username', '#avatar-username', 'sam2']]) {
             test(`changing the ${what} asks for the current password and sends it`, async ({ page }) => {
                 const sent = await open(page, api);
                 await page.locator(selector).fill(value);
@@ -75,4 +84,43 @@ test('a refusal shows the API message, clears the box and allows a retry', async
     await expect(page.locator('#avatar-edit-error')).toHaveText('The current password is not correct.');
     await expect(current(page)).toHaveValue('');
     await expect(page.locator('#avatar-save-btn')).toBeEnabled();
+});
+
+async function changeEmail(page, api) {
+    const sent = await open(page, api);
+    await page.locator('#avatar-email').fill('new@example.com');
+    await current(page).fill('right-one');
+    await page.locator('#avatar-save-btn').click();
+    return sent;
+}
+
+test('a saved email change never shows the code step', async ({ page }) => {
+    await changeEmail(page, 'new');
+    await expect(page.locator('#avatar-edit-success')).toContainText('sign in again');
+    await expect(page.locator('[data-email-code]')).toHaveCount(0);
+});
+
+test('a pending email change is confirmed with the code, then signs in again', async ({ page }) => {
+    const sent = await changeEmail(page, 'pending');
+    const step = page.locator('[data-email-code]');
+    await expect(step).toContainText('new@example.com');
+    await expect(step).toContainText('stays in use until you enter it');
+    await step.locator('[data-code]').fill('000000');
+    await step.getByRole('button', { name: 'Confirm' }).click();
+    await expect(step.getByRole('status')).toContainText('not valid or has expired');
+    await step.getByRole('button', { name: 'Send a new code' }).click();
+    await step.locator('[data-resend-password]').fill('right-one');
+    await step.getByRole('button', { name: 'Send a new code' }).click();
+    await expect(step.getByRole('status')).toContainText('on its way');
+    expect(sent.at(-1)).toEqual({ currentPassword: 'right-one', newEmail: 'new@example.com' });
+    await step.locator('[data-code]').fill('123456');
+    await step.getByRole('button', { name: 'Confirm' }).click();
+    await expect(step.getByRole('status')).toContainText('Taking you to sign in');
+    expect(await page.evaluate(() => localStorage.getItem('oasis_auth'))).toBeNull();
+});
+
+test('cancelling a pending email change closes the step', async ({ page }) => {
+    await changeEmail(page, 'pending');
+    await page.locator('[data-email-code]').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('[data-email-code]')).toHaveCount(0);
 });

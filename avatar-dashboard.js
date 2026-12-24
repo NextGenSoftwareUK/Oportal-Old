@@ -374,6 +374,7 @@ function renderEditProfileForm(avatar) {
                     <input 
                         type="text" 
                         id="avatar-username" 
+                        oninput="avatarDashboardToggleCurrentPassword()"
                         name="username" 
                         class="form-control"
                         value="${avatar?.username || ''}"
@@ -579,16 +580,18 @@ function avatarDashboardCancelEdit() {
 function avatarDashboardCredentialChanges() {
     const email = (document.getElementById('avatar-email')?.value || '').trim();
     const password = document.getElementById('avatar-password')?.value || '';
+    const username = (document.getElementById('avatar-username')?.value || '').trim();
     return {
+        username: username !== '' && username !== (avatarDashboardState.avatar?.username || ''),
         email: email !== '' && email !== (avatarDashboardState.avatar?.email || ''),
         password: password !== ''
     };
 }
 
-// Ask for the current password only when the email or password is being changed
+// Ask for the current password only when the username, email or password is being changed
 function avatarDashboardToggleCurrentPassword() {
     const changes = avatarDashboardCredentialChanges();
-    const needed = changes.email || changes.password;
+    const needed = changes.username || changes.email || changes.password;
     const group = document.getElementById('avatar-current-password-group');
     const input = document.getElementById('avatar-current-password');
     if (!group || !input) return;
@@ -619,8 +622,9 @@ async function avatarDashboardSaveProfile(event) {
     };
 
     const changes = avatarDashboardCredentialChanges();
+    if (!changes.username) delete updateData.username;
     if (!changes.email) delete updateData.email;
-    if (changes.email || changes.password) updateData.currentPassword = formData.get('currentPassword') || undefined;
+    if (changes.username || changes.email || changes.password) updateData.currentPassword = formData.get('currentPassword') || undefined;
 
     // The API requires a new password to be confirmed
     if (updateData.password) updateData.confirmPassword = updateData.password;
@@ -647,6 +651,7 @@ async function avatarDashboardSaveProfile(event) {
     }
 
     try {
+        const previousEmail = avatarDashboardState.avatar?.email || '';
         const updatedAvatar = await updateAvatarProfile(avatarId, updateData);
         avatarDashboardState.avatar = updatedAvatar;
 
@@ -660,6 +665,14 @@ async function avatarDashboardSaveProfile(event) {
             }
         } catch (e) {
             console.warn('Could not update localStorage:', e);
+        }
+
+        // A pending email change comes back with the old address still on the avatar
+        const returnedEmail = updatedAvatar?.email;
+        if (changes.email && returnedEmail && returnedEmail.toLowerCase() !== updateData.email.toLowerCase()) {
+            if (saveBtn) saveBtn.textContent = 'Saved';
+            avatarDashboardShowEmailCode(form.parentNode, updateData.email, previousEmail);
+            return;
         }
 
         // Show success message
@@ -701,3 +714,86 @@ if (typeof window !== 'undefined') {
     window.avatarDashboardSaveProfile = avatarDashboardSaveProfile;
 }
 
+// The step shown while an email change waits for the code sent to the new address.
+// It is only shown when the API reports the change as pending.
+function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
+    const element = (tag, text, attributes) => {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        Object.entries(attributes || {}).forEach(([name, value]) => node.setAttribute(name, value));
+        return node;
+    };
+    host.querySelector('[data-email-code]')?.remove();
+    const step = element('div', '', { 'data-email-code': '' });
+    step.appendChild(element('p', `We sent a confirmation code to ${newEmail}. Your current address, ${oldEmail}, stays in use until you enter it. If nothing arrives, check the address and send the code again.`));
+    const codeLabel = element('label', 'Confirmation code ');
+    const code = element('input', '', { type: 'text', autocomplete: 'one-time-code', inputmode: 'numeric', 'data-code': '' });
+    codeLabel.appendChild(code);
+    const passwordLabel = element('label', 'Current password, to send a new code ');
+    const password = element('input', '', { type: 'password', autocomplete: 'current-password', 'data-resend-password': '' });
+    passwordLabel.appendChild(password);
+    passwordLabel.style.display = 'none';
+    const confirm = element('button', 'Confirm', { type: 'button' });
+    const resend = element('button', 'Send a new code', { type: 'button' });
+    const cancel = element('button', 'Cancel', { type: 'button' });
+    const status = element('p', '', { role: 'status' });
+    step.append(codeLabel, passwordLabel, confirm, resend, cancel, status);
+    host.appendChild(step);
+
+    const send = async (path, body) => {
+        const response = await fetch(`${getAvatarDashboardAPIBaseURL()}/api/avatar/${path}`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${getAvatarDashboardAuthToken()}`, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.isError || data.result?.isError) {
+            throw new Error(data.result?.message || data.message || `HTTP ${response.status}`);
+        }
+    };
+    const run = async (message, action) => {
+        [confirm, resend, cancel].forEach(button => { button.disabled = true; });
+        status.textContent = message;
+        try {
+            await action();
+        } catch (error) {
+            status.textContent = error.message;
+            [confirm, resend, cancel].forEach(button => { button.disabled = false; });
+        }
+    };
+
+    confirm.addEventListener('click', () => {
+        const value = code.value.trim();
+        if (!value) { status.textContent = 'Enter the code from the email.'; return; }
+        code.value = '';
+        run('Checking the code...', async () => {
+            await send('confirm-email-change', { code: value });
+            // Confirming ends every session, so this one is cleared and the person signs in again
+            localStorage.removeItem('oasis_auth');
+            status.textContent = 'Your email address has been changed. Taking you to sign in...';
+            setTimeout(() => window.location.assign('/'), 1500);
+        });
+    });
+    resend.addEventListener('click', () => {
+        if (!password.value) {
+            passwordLabel.style.display = '';
+            status.textContent = 'Enter your current password, then send a new code.';
+            password.focus();
+            return;
+        }
+        const value = password.value;
+        password.value = '';
+        run('Sending a new code...', async () => {
+            await send('change-email', { currentPassword: value, newEmail });
+            passwordLabel.style.display = 'none';
+            status.textContent = `A new code is on its way to ${newEmail}.`;
+            [confirm, resend, cancel].forEach(button => { button.disabled = false; });
+        });
+    });
+    cancel.addEventListener('click', () => {
+        step.remove();
+        avatarDashboardState.isEditing = false;
+        loadAvatarDashboard();
+    });
+    code.focus();
+}
