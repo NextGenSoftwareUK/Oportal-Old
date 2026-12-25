@@ -66,7 +66,7 @@ for (const api of ['today', 'new']) {
                 await current(page).fill('right-one');
                 await page.locator('#avatar-save-btn').click();
                 await expect(page.locator('#avatar-edit-success')).toBeVisible();
-                await expect(page.locator('#avatar-edit-success')).toContainText(what === 'email' ? 'sign in again' : 'successfully');
+                await expect(page.locator('#avatar-edit-success')).toContainText(what === 'username' ? 'successfully' : 'sign in again');
                 expect(sent[0][what]).toBe(value);
                 if (what === 'password') expect(sent[0].confirmPassword).toBe(value);
                 expect(sent[0].currentPassword).toBe('right-one');
@@ -138,4 +138,32 @@ test('the portal page has the sign-in panel the dashboard opens', () => {
     for (const needed of ['function openLoginModal(', 'id="avatarAuthScreen"', 'id="avatarAuthError"', 'avatar-dashboard.js']) {
         expect(html).toContain(needed);
     }
+});
+
+test('a password change warns first, then goes to sign-in with a clear message', async ({ page }) => {
+    await open(page, 'today');
+    await page.locator('#avatar-password').fill('a-new-password');
+    await expect(page.locator('#avatar-password-note')).toHaveText('After changing your password you will need to sign in again.');
+    await current(page).fill('right-one');
+    await page.locator('#avatar-save-btn').click();
+    await expect(page.locator('#avatar-edit-success')).toHaveText('Password changed. Please sign in again.');
+    expect(await page.evaluate(() => localStorage.getItem('oasis_auth'))).toBeNull();
+
+    await page.waitForEvent('load');
+    await page.setContent('<div id="avatarAuthScreen" hidden><div id="avatarAuthError" style="display: none;"></div></div>');
+    await page.evaluate(() => { window.openLoginModal = () => { document.getElementById('avatarAuthScreen').hidden = false; }; });
+    await page.addScriptTag({ url: ORIGIN + '/dashboard.js' });
+    await expect(page.locator('#avatarAuthError')).toHaveText('Password changed. Please sign in again.');
+    await expect(page.locator('#avatarAuthScreen')).toBeVisible();
+    await expect(page.locator('#avatar-edit-error')).toHaveCount(0);
+});
+
+test('password and email cannot be changed in one save', async ({ page }) => {
+    const sent = await open(page, 'today');
+    await page.locator('#avatar-password').fill('a-new-password');
+    await page.locator('#avatar-email').fill('new@example.com');
+    await current(page).fill('right-one');
+    await page.locator('#avatar-save-btn').click();
+    await expect(page.locator('#avatar-edit-error')).toContainText('one at a time');
+    expect(sent).toHaveLength(0);
 });

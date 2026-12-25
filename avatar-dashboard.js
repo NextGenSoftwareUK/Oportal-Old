@@ -596,6 +596,16 @@ function avatarDashboardToggleCurrentPassword() {
     const input = document.getElementById('avatar-current-password');
     if (!group || !input) return;
     group.style.display = needed ? '' : 'none';
+
+    // Say before saving that a password change signs them out
+    let note = document.getElementById('avatar-password-note');
+    if (!note) {
+        note = document.createElement('p');
+        note.id = 'avatar-password-note';
+        note.textContent = 'After changing your password you will need to sign in again.';
+        group.parentNode.insertBefore(note, group);
+    }
+    note.style.display = changes.password ? '' : 'none';
     input.required = needed;
     if (!needed) input.value = '';
 }
@@ -625,6 +635,16 @@ async function avatarDashboardSaveProfile(event) {
     if (!changes.username) delete updateData.username;
     if (!changes.email) delete updateData.email;
     if (changes.username || changes.email || changes.password) updateData.currentPassword = formData.get('currentPassword') || undefined;
+
+    // A password change ends the session, so a new email could not be confirmed afterwards
+    if (changes.password && changes.email) {
+        const box = document.getElementById('avatar-edit-error');
+        if (box) {
+            box.textContent = 'Change your password and your email one at a time.';
+            box.style.display = 'block';
+        }
+        return;
+    }
 
     // The API requires a new password to be confirmed
     if (updateData.password) updateData.confirmPassword = updateData.password;
@@ -665,6 +685,17 @@ async function avatarDashboardSaveProfile(event) {
             }
         } catch (e) {
             console.warn('Could not update localStorage:', e);
+        }
+
+        // A password change ends every session, including this one, so go straight to sign-in
+        if (changes.password) {
+            if (saveBtn) saveBtn.textContent = 'Saved';
+            if (successDiv) {
+                successDiv.textContent = 'Password changed. Please sign in again.';
+                successDiv.style.display = 'block';
+            }
+            avatarDashboardSignInAgain('Password changed. Please sign in again.');
+            return;
         }
 
         // A pending email change comes back with the old address still on the avatar
@@ -769,10 +800,8 @@ function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
         run('Checking the code...', async () => {
             await send('confirm-email-change', { code: value });
             // Confirming ends every session, so this one is cleared and the person signs in again
-            localStorage.removeItem('oasis_auth');
             status.textContent = 'Your email address has been changed. Taking you to sign in...';
-            sessionStorage.setItem('oasis_email_changed', '1');
-            setTimeout(() => window.location.reload(), 1500);
+            avatarDashboardSignInAgain('Your email address has been changed. Please sign in again.');
         });
     });
     resend.addEventListener('click', () => {
@@ -799,14 +828,22 @@ function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
     code.focus();
 }
 
-// After an email change every session ends: open the portal's own sign-in panel and say why
+// Some changes end every session: clear this one, reload, then open the portal's sign-in panel and say why
+function avatarDashboardSignInAgain(message) {
+    localStorage.removeItem('oasis_auth');
+    localStorage.removeItem('oasis_jwt');
+    sessionStorage.setItem('oasis_sign_in_again', message);
+    setTimeout(() => window.location.reload(), 1500);
+}
+
 function avatarDashboardAskToSignInAgain() {
-    if (!sessionStorage.getItem('oasis_email_changed')) return;
-    sessionStorage.removeItem('oasis_email_changed');
+    const message = sessionStorage.getItem('oasis_sign_in_again');
+    if (!message) return;
+    sessionStorage.removeItem('oasis_sign_in_again');
     if (typeof openLoginModal === 'function') openLoginModal();
     const box = document.getElementById('avatarAuthError');
     if (box) {
-        box.textContent = 'Your email address has been changed. Please sign in again.';
+        box.textContent = message;
         box.style.display = 'block';
     }
 }
