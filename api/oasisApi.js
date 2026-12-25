@@ -926,20 +926,6 @@ const oasisAPI = {
     },
 
     /**
-     * Create a new wallet
-     * @param {string} avatarId - Avatar ID
-     * @param {object} walletData - Wallet creation data
-     * @param {string} walletData.providerType - Provider type (e.g., 'SolanaOASIS', 'EthereumOASIS')
-     * @param {string} [walletData.name] - Wallet name
-     */
-    async createWallet(avatarId, walletData) {
-        return this.request(`/api/wallet/avatar/${encodeURIComponent(avatarId)}/wallets`, {
-            method: 'POST',
-            body: JSON.stringify(walletData)
-        });
-    },
-
-    /**
      * Get wallet balance
      * @param {string} walletId - Wallet ID
      */
