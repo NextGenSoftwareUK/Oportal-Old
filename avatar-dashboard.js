@@ -173,6 +173,60 @@ async function fetchAvatarDetail(avatarId) {
 }
 
 // Update avatar profile
+// Sends the request, then again with a two-step code for as long as the API asks for one
+async function avatarDashboardWithSecondFactor(host, send) {
+    let fields = {};
+    for (;;) {
+        try {
+            return await send(fields);
+        } catch (error) {
+            if (!/^MFA_CODE_(REQUIRED|INCORRECT)$/.test(error.errorCode || '')) throw error;
+            fields = await avatarDashboardAskSecondFactor(host, error.message);
+            if (!fields) throw error;
+        }
+    }
+}
+
+// Resolves with the fields for the code the person typed, or null if they cancel
+function avatarDashboardAskSecondFactor(host, message) {
+    return new Promise(resolve => {
+        const box = document.createElement('div');
+        box.setAttribute('data-mfa', '');
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+        status.textContent = message;
+        const label = document.createElement('label');
+        label.textContent = 'Code from your authenticator app, or a recovery code ';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.autocomplete = 'one-time-code';
+        input.setAttribute('data-mfa-code', '');
+        label.appendChild(input);
+        const [confirm, cancel] = ['Continue', 'Cancel'].map(text => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = text;
+            return button;
+        });
+        box.append(status, label, confirm, cancel);
+        host.appendChild(box);
+        const done = fields => { box.remove(); resolve(fields); };
+        confirm.addEventListener('click', () => {
+            const value = input.value.trim();
+            if (!value) { input.focus(); return; }
+            done(/^\d{6}$/.test(value) ? { mfaCode: value } : { mfaRecoveryCode: value });
+        });
+        cancel.addEventListener('click', () => done(null));
+        input.focus();
+    });
+}
+
+function avatarDashboardApiError(data, fallback) {
+    const error = new Error(data.result?.message || data.message || data.error || fallback);
+    error.errorCode = data.result?.errorCode || data.errorCode || '';
+    return error;
+}
+
 async function updateAvatarProfile(avatarId, updateData) {
     const token = getAvatarDashboardAuthToken();
     if (!token) {
@@ -192,13 +246,13 @@ async function updateAvatarProfile(avatarId, updateData) {
 
     if (!response.ok) {
         const errorData = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
-        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}`);
+        throw avatarDashboardApiError(errorData, `HTTP ${response.status}`);
     }
 
     const data = await response.json();
     // The API can refuse a change with HTTP 200 and isError set
     if (data.isError || data.result?.isError) {
-        throw new Error(data.result?.message || data.message || 'Failed to update profile.');
+        throw avatarDashboardApiError(data, 'Failed to update profile.');
     }
     return data.result?.result || data.result || data;
 }
@@ -672,7 +726,8 @@ async function avatarDashboardSaveProfile(event) {
 
     try {
         const previousEmail = avatarDashboardState.avatar?.email || '';
-        const updatedAvatar = await updateAvatarProfile(avatarId, updateData);
+        const updatedAvatar = await avatarDashboardWithSecondFactor(form.parentNode,
+            fields => updateAvatarProfile(avatarId, { ...updateData, ...fields }));
         avatarDashboardState.avatar = updatedAvatar;
 
         // Update localStorage auth data
@@ -779,7 +834,7 @@ function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || data.isError || data.result?.isError) {
-            throw new Error(data.result?.message || data.message || `HTTP ${response.status}`);
+            throw avatarDashboardApiError(data, `HTTP ${response.status}`);
         }
     };
     const run = async (message, action) => {
@@ -814,7 +869,7 @@ function avatarDashboardShowEmailCode(host, newEmail, oldEmail) {
         const value = password.value;
         password.value = '';
         run('Sending a new code...', async () => {
-            await send('change-email', { currentPassword: value, newEmail });
+            await avatarDashboardWithSecondFactor(host, fields => send('change-email', { currentPassword: value, newEmail, ...fields }));
             passwordLabel.style.display = 'none';
             status.textContent = `A new code is on its way to ${newEmail}.`;
             [confirm, resend, cancel].forEach(button => { button.disabled = false; });
