@@ -108,13 +108,14 @@ export default async function handler(req, res) {
         email,
         username: record.username || email,
         password: newPassword,
+        currentPassword: record.tempPassword,
         confirmPassword: newPassword
       })
     });
 
     const updateBody = await readJson(updateRes);
-    if (!updateRes.ok) {
-      const msg = updateBody.json?.message || updateBody.json?.error || updateBody.text || `HTTP ${updateRes.status}`;
+    if (!updateRes.ok || updateBody.json?.isError || updateBody.json?.result?.isError) {
+      const msg = updateBody.json?.result?.message || updateBody.json?.message || updateBody.json?.error || updateBody.text || `HTTP ${updateRes.status}`;
       throw new Error(`Password update failed (${updateRes.status}): ${msg}`);
     }
 
