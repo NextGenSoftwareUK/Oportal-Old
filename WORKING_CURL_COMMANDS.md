@@ -5,7 +5,7 @@
 ```bash
 AUTH_RESPONSE=$(curl -s -X POST "http://api.oasisweb4.com/api/avatar/authenticate" \
   -H "Content-Type: application/json" \
-  -d '{"username": "OASIS_ADMIN", "password": "Uppermall1!"}')
+  -d '{"username": "OASIS_ADMIN", "password": "<SITE_AVATAR_PASSWORD>"}')
 
 TOKEN=$(echo "$AUTH_RESPONSE" | jq -r '.result.result.jwtToken')
 ```

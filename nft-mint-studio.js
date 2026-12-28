@@ -888,8 +888,8 @@ function renderCredentialsPanel() {
                     <input
                         type="password"
                         id="nft-password"
-                        value="Uppermall1!"
-                        placeholder="Uppermall1!"
+                        value=""
+                        placeholder=""
                         style="width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.3); color: var(--text-primary); font-size: 0.875rem; font-family: inherit;"
                     />
                 </div>
